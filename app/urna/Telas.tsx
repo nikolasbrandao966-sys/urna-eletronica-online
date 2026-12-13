@@ -14,7 +14,7 @@ export function iniciais(nome: string): string {
 }
 
 export function TelaInicio(props: {
-  uf: string; cidade: string; onUf: (v: string) => void; onCidade: (v: string) => void;
+  uf: string; cidade: string; jaVotou: boolean; onUf: (v: string) => void; onCidade: (v: string) => void;
   podeIniciar: boolean; onIniciar: () => void; carregando: boolean; cargosAtivos: Cargo[];
   abertaAgora: boolean;
 }) {
@@ -27,9 +27,13 @@ export function TelaInicio(props: {
         <p className="note note-error" style={{ textAlign: 'center', fontWeight: 700 }}>
           VOTAÇÃO FECHADA — aguarde o administrador abrir a urna.
         </p>
+      ) : props.jaVotou ? (
+        <p className="note note-error" style={{ textAlign: 'center', fontWeight: 700 }}>
+          Este aparelho já votou. Cada aparelho pode votar uma vez.
+        </p>
       ) : (
         <p className="note" style={{ textAlign: 'center', fontWeight: 700 }}>
-          Votação aberta. Cada voto vale um valor perto de mil pontos e você pode votar quantas vezes quiser.
+          Votação aberta. Cada aparelho pode votar uma vez.
         </p>
       )}
       <label className="field"><span>Estado (UF)</span>
@@ -105,14 +109,14 @@ export function TelaVoto(props: {
   );
 }
 
-export function TelaFim(props: { cidade: string; uf: string; erro: string; onReiniciar: () => void }) {
+export function TelaFim(props: { cidade: string; uf: string; erro: string; jaVotou: boolean; onReiniciar: () => void }) {
   return (
     <div className="fim">
       <div className="fim-badge">FIM</div>
       <p className="fim-title">Obrigado por votar!</p>
       <p className="fim-sub">Seu voto foi registrado para {props.cidade} — {props.uf}.</p>
       {props.erro && <p className="note note-error">{props.erro}</p>}
-      <button className="btn-start" onClick={props.onReiniciar}>VOTAR NOVAMENTE</button>
+      {props.jaVotou ? (<p className="note note-error">Este aparelho já votou. Cada aparelho pode votar uma vez.</p>) : (<button className="btn-start" onClick={props.onReiniciar}>VOTAR NOVAMENTE</button>)}
     </div>
   );
 }
@@ -126,7 +130,7 @@ export function BarraLateral(props: { candidates: Candidate[] }) {
           <li>Escolha o estado e a cidade da sua seção.</li>
           <li>Digite o número do candidato no teclado.</li>
           <li>Confira nome e partido na tela.</li>
-          <li>Aperte <b>CONFIRMA</b> e vote no próximo cargo.</li>
+          <li>Aperte <b>CONFIRMA</b> para confirmar e vote no próximo cargo.</li>
         </ol>
       </div>
       <div className="side-card">
