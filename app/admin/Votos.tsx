@@ -31,12 +31,12 @@ export default function Votos({
     <section className="stack">
       <div className="filters">
         <label className="field field-inline">
-          <span>UF</span>
+          <span>Zona</span>
           <select value={filtroUf} onChange={(e) => setFiltroUf(e.target.value)}>
             <option value="">Todas</option>
             {UFS.map((u) => (
               <option key={u.uf} value={u.uf}>
-                {u.uf}
+                {u.nome}
               </option>
             ))}
           </select>
@@ -80,7 +80,7 @@ export default function Votos({
               <thead>
                 <tr>
                   <th>Data / hora</th>
-                  <th>UF</th>
+                  <th>Zona</th>
                   <th>Cidade</th>
                   <th>Cargo</th>
                   <th>Voto</th>
