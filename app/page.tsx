@@ -135,12 +135,10 @@ export default function HomePage() {
               <div className="screen-bar"><span>URNA ELETRÔNICA</span><span className="screen-clock">{hora || '--:--:--'}</span></div>
               <div className="screen-body">
                 {fase === 'inicio' && (
-                  <TelaInicio uf={uf} cidade={cidade} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar}
-                    onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} abertaAgora={abertaAgora} />
+                  <TelaInicio uf={uf} cidade={cidade} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar} onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} abertaAgora={abertaAgora} />
                 )}
                 {fase === 'votando' && cargoAtual && (
-                  <TelaVoto cargoAtual={cargoAtual} digitos={digitos} branco={branco} candidato={candidato}
-                    completo={completo} totalDigitos={totalDigitos} flash={flash} />
+                  <TelaVoto cargoAtual={cargoAtual} digitos={digitos} branco={branco} candidato={candidato} completo={completo} totalDigitos={totalDigitos} flash={flash} />
                 )}
                 {fase === 'fim' && <TelaFim cidade={cidade} uf={uf} erro={erro} onReiniciar={reiniciar} />}
               </div>
@@ -149,8 +147,7 @@ export default function HomePage() {
                 <span className="screen-uf">{abertaAgora ? 'ABERTA' : 'FECHADA'} · {uf || '--'} {cidade ? `· ${cidade}` : ''}</span>
               </div>
             </div>
-            <Teclado travado={travado} votando={fase === 'votando'} onDigitar={digitar} onBranco={votarBranco}
-              onCorrige={confirmar} onConfirma={confirmar} />
+            <Teclado travado={travado} votando={fase === 'votando'} onDigitar={digitar} onBranco={votarBranco} onCorrige={corrigir} onConfirma={confirmar} />
           </div>
           <footer className="urna-foot">
             <span>{NOME_ELEICAO.toUpperCase()}</span>
