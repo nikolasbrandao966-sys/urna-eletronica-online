@@ -92,7 +92,10 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
   const porCargo = useMemo(() => calcPorCargo(votes, candidates), [votes, candidates]);
   const porEstado = useMemo(() => calcPorEstado(votes), [votes]);
   const porCidade = useMemo(() => calcPorCidade(votes), [votes]);
-  const votosFiltrados = useMemo(() => filtrarVotos(votes, filtroUf, filtroCargo, busca), [votes, filtroUf, filtroCargo, busca]);
+  const votosFiltrados = useMemo(
+    () => filtrarVotos(votes, filtroUf, filtroCargo, busca),
+    [votes, filtroUf, filtroCargo, busca],
+  );
 
   function exportarCsv() {
     const csv = csvDosVotos(votosFiltrados);
@@ -114,8 +117,12 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
             <h1>{NOME_ELEICAO}</h1>
             <p>
               Painel do administrador ·{' '}
-              {resumo.total === 0 ? 'Nenhum voto registrado.' : `${resumo.total} votos registrados em ${resumo.estados} estado${resumo.estados === 1 ? '' : 's'}.`}
-              <span className={`badge ${armazenamento === 'postgres' ? 'badge-ok' : 'badge-warn'}`}>{armazenamento === 'postgres' ? 'Postgres' : 'Armazenamento local'}</span>
+              {resumo.total === 0
+                ? 'Nenhum voto registrado.'
+                : `${resumo.total} votos registrados em ${resumo.estados} zona${resumo.estados === 1 ? '' : 's'}.`}
+              <span className={`badge ${armazenamento === 'postgres' ? 'badge-ok' : 'badge-warn'}`}>
+                {armazenamento === 'postgres' ? 'Postgres' : 'Armazenamento local'}
+              </span>
             </p>
           </div>
         </div>
@@ -124,6 +131,7 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
           <button className="btn-ghost" onClick={sair}>Sair</button>
         </div>
       </header>
+
       <nav className="tabs">
         {(['resultados', 'candidatos', 'votos', 'config'] as Aba[]).map((item) => (
           <button key={item} className={`tab ${aba === item ? 'tab-active' : ''}`} onClick={() => setAba(item)}>
@@ -135,16 +143,14 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
         ))}
         <span className="atualizado">atualiza a cada 6 s</span>
       </nav>
+
       {(erro || aviso) && (
         <div className={`alert ${erro ? 'alert-error' : 'alert-ok'}`}>
           {erro || aviso}
-          <button onClick={() => { setErro(''); setAviso(''); }}>×</button>
-        </div>
-      )}
-      {aba === 'resultados' && <Resultados resumo={resumo} porCargo={porCargo} porEstado={porEstado} porCidade={porCidade} />}
-      {aba === 'candidatos' && <Candidatos candidates={candidates} form={form} setForm={setForm} salvar={salvarCandidato} remover={remover} salvando={salvando} />}
-      {aba === 'votos' && <Votos votosFiltrados={votosFiltrados} total={votes.length} filtroUf={filtroUf} setFiltroUf={setFiltroUf} filtroCargo={filtroCargo} setFiltroCargo={setFiltroCargo} busca={busca} setBusca={setBusca} exportarCsv={exportarCsv} />}
-      {aba === 'config' && <Config armazenamento={armazenamento} zerarVotos={zerarVotos} />}
-    </main>
-  );
-}
+          <button onClick={() => { setErro(''); setAviso('.data') || 'Não foi possível salvar.'); return; }
+      setAviso(editando ? 'Candidato atualizado.' : `Candidato ${form.nome} lançado.`);
+      setForm({ ...FORM_VAZIO, cargo: form.cargo });
+      await carregar();
+    } catch { setErro('Falha de conexão ao salvar.'); }
+    finally { setSalvando(false); }
+  }
