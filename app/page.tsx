@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { NOME_ELEICAO } from '@/lib/marca';
 import { CARGOS, cargoViceLabel, type Candidate, type Cargo, type NewVoteInput } from '@/lib/types';
 import { UFS, ufInfo } from '@/lib/ufs';
 import {
@@ -208,8 +209,8 @@ export default function HomePage() {
                 <span>TSE</span>
               </div>
               <div className="brand-text">
-                <h1>URNA ELETRÔNICA</h1>
-                <p>Tribunal Superior Eleitoral · Simulador</p>
+                <h1>{NOME_ELEICAO.toUpperCase()}</h1>
+                <p>Urna eletrônica · Simulador</p>
               </div>
             </div>
             <div className="urna-status">
@@ -439,7 +440,7 @@ export default function HomePage() {
         </div>
 
         <div className="side-card">
-          <h2>Cargos desta eleição</h2>
+          <h2>{NOME_ELEICAO}</h2>
           <ul className="cargo-list">
             {CARGOS.map((cargo) => (
               <li key={cargo}>
