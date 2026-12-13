@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { NOME_ELEICAO } from '@/lib/marca';
 import './globals.css';
+import './urna2.css';
 import './admin.css';
 
 export const metadata: Metadata = {
