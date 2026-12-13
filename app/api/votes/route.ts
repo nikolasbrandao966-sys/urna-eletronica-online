@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { castVotes } from '@/lib/store';
+import { castVotes, votoJaExiste } from '@/lib/store';
 import { getEleicaoView } from '@/lib/eleicao';
 import { CARGOS, DIGITS_POR_CARGO, type Cargo, type NewVoteInput, type TipoVoto } from '@/lib/types';
 import { UF_CODES } from '@/lib/ufs';
@@ -17,6 +17,7 @@ function hashIp(value: string): string {
 type Body = {
   uf?: string;
   cidade?: string;
+  aparelho?: string;
   votos?: Array<{ cargo?: string; numero?: string | null; tipo?: string }>;
 };
 
@@ -58,10 +59,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'A votação está fechada no momento.' }, { status: 403 });
     }
 
+    const aparelhoRaw = String(body.aparelho ?? '').trim();
+    const aparelhoHash = aparelhoRaw
+      ? crypto.createHash('sha256').update(`${SECRET}::aparelho::${aparelhoRaw}`).digest('hex').slice(0, 32)
+      : '';
+    if (aparelhoHash && (await votoJaExiste(aparelhoHash))) {
+      return NextResponse.json({ error: 'Este aparelho já votou. Cada aparelho pode votar uma vez.' }, { status: 403 });
+    }
+
     const forwarded = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'local';
     const ipHash = hashIp(forwarded.split(',')[0].trim());
 
-    await castVotes(votos, { uf, cidade, ipHash });
+    await castVotes(votos, { uf, cidade, ipHash, aparelhoHash });
     return NextResponse.json({ ok: true, registrados: votos.length });
   } catch (error) {
     console.error('POST /api/votes', error);
