@@ -12,14 +12,14 @@ export type EleicaoView = {
 
 /**
  * Valor de um voto em pontos.
- * Nao e sempre 1.000: varia de 900 a 1.399, conforme o horario do voto.
+ * Não é sempre 1.000: varia de 900 a 1.400, conforme o horário do voto.
  * Assim, 2 votos podem somar 1.523, 2.847 etc., sem ficar redondo.
- * O valor e fixo para cada voto, pois depende da data e hora dele.
+ * O valor é fixo para cada voto, pois depende da data e hora dele.
  */
 export function pontosDoVoto(createdAt: string): number {
   const t = new Date(createdAt).getTime();
   if (!Number.isFinite(t)) return PONTOS_POR_VOTO;
-  const passo = Math.floor(t / 73000);
+  const passo = Math.floor(t / 73000); // muda a cada 73 segundos
   const frac = ((passo * 2654435761) >>> 0) / 4294967295;
   const valor = PONTOS_MIN_POR_VOTO + Math.floor(frac * 500);
   return Math.min(1399, Math.max(900, valor));
@@ -45,6 +45,7 @@ export type Form = {
   nome: string;
   partido: string;
   cargo: Cargo;
+  uf: string;
   vice: string;
   foto: string;
 };
@@ -55,6 +56,7 @@ export const FORM_VAZIO: Form = {
   nome: '',
   partido: '',
   cargo: 'Presidente',
+  uf: '',
   vice: '',
   foto: '',
 };
@@ -75,7 +77,7 @@ export type CargoResumo = {
   validos: number;
   brancos: number;
   nulos: number;
-  ranking: Array<{ nome: string; partido: string; total: number; pontos: number }>;
+  ranking: Array<{ nome: string; partido: string; uf: string | null; total: number; pontos: number }>;
 };
 
 export type EstadoResumo = {
