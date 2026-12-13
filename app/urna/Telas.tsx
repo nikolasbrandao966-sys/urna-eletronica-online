@@ -1,12 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { CARGOS, cargoViceLabel, type Candidate, type Cargo, type NewVoteInput } from '@/lib/types';
+import { CARGOS, DIGITS_POR_CARGO, cargoViceLabel, type Candidate, type Cargo, type NewVoteInput } from '@/lib/types';
 import { UFS, ufInfo } from '@/lib/ufs';
 import { NOME_ELEICAO } from '@/lib/marca';
 
-export const DIGITS: Record<Cargo, number> = {
-  Presidente: 2, Governador: 2, Senador: 2, 'Deputado Federal': 4,
-};
+export const DIGITS: Record<Cargo, number> = DIGITS_POR_CARGO;
 
 export function iniciais(nome: string): string {
   const parts = nome.trim().split(/\s+/);
@@ -63,7 +61,7 @@ export function TelaVoto(props: {
     <div className={`vote ${props.flash ? `vote-flash vote-${props.flash}` : ''}`}>
       <div className="vote-head"><span>SEU VOTO PARA</span><strong>{props.cargoAtual.toUpperCase()}</strong></div>
       <div className="vote-mid">
-        <div className="digits" aria-label="Números digitados">
+        <div className={`digits digits-${props.totalDigitos}`} aria-label="Números digitados">
           {Array.from({ length: props.totalDigitos }).map((_, i) => (
             <span key={i} className={`digit ${props.branco ? 'digit-blank' : ''} ${!props.branco && !props.flash && props.digitos.length === i ? 'digit-cursor' : ''}`}>{props.branco ? '' : props.digitos[i] ?? ''}</span>
           ))}
