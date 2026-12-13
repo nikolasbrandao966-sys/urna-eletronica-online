@@ -8,6 +8,9 @@ export const DIGITS: Record<Cargo, number> = {
   Presidente: 2, Governador: 2, Senador: 2, 'Deputado Federal': 4,
 };
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+type _NV = NewVoteInput;
+
 export function iniciais(nome: string): string {
   const parts = nome.trim().split(/\s+/);
   const first = parts[0]?.[0] ?? '';
@@ -24,7 +27,7 @@ export function TelaInicio(props: {
   return (
     <div className="welcome">
       <h2>Identificação do eleitor</h2>
-      <p className="welcome-sub">Informe o estado e o município da sua seção eleitoral para começar.</p>
+      <p className="welcome-sub">Escolha a zona e a cidade onde você vai votar.</p>
       {!props.abertaAgora ? (
         <p className="note note-error" style={{ textAlign: 'center', fontWeight: 700 }}>
           VOTAÇÃO FECHADA — aguarde o administrador abrir a urna.
@@ -34,16 +37,17 @@ export function TelaInicio(props: {
           Votação aberta. Cada voto vale um valor perto de mil pontos e você pode votar quantas vezes quiser.
         </p>
       )}
-      <label className="field"><span>Estado (UF)</span>
+      <label className="field"><span>Zona</span>
         <select value={props.uf} onChange={(e) => props.onUf(e.target.value)}>
           <option value="">Selecione…</option>
-          {UFS.map((i) => (<option key={i.uf} value={i.uf}>{i.uf} — {i.nome}</option>))}
+          {UFS.map((i) => (<option key={i.uf} value={i.uf}>{i.nome}</option>))}
         </select>
       </label>
-      <label className="field"><span>Município</span>
-        <input list="cidades" value={props.cidade} placeholder={props.uf ? 'Digite a cidade' : 'Escolha o estado primeiro'}
-          onChange={(e) => props.onCidade(e.target.value)} maxLength={80} />
-        <datalist id="cidades">{nomeCidade.map((c) => (<option key={c} value={c} />))}</datalist>
+      <label className="field"><span>Cidade</span>
+        <select value={props.cidade} onChange={(e) => props.onCidade(e.target.value)}>
+          <option value="">{props.uf ? 'Selecione a cidade' : 'Escolha a zona primeiro'}</option>
+          {nomeCidade.map((c) => (<option key={c} value={c}>{c}</option>))}
+        </select>
       </label>
       <button className="btn-start" onClick={props.onIniciar} disabled={!props.podeIniciar}>INICIAR VOTAÇÃO</button>
       {props.carregando && <p className="note">Carregando candidatos…</p>}
@@ -62,28 +66,10 @@ export function TelaVoto(props: {
     <div className={`vote ${props.flash ? `vote-flash vote-${props.flash}` : ''}`}>
       <div className="vote-head"><span>SEU VOTO PARA</span><strong>{props.cargoAtual.toUpperCase()}</strong></div>
       <div className="vote-mid">
-        <div>
-          <div className="digits" aria-label="Números digitados">
-            {Array.from({ length: props.totalDigitos }).map((_, i) => (
-              <span key={i} className={`digit ${props.branco ? 'digit-blank' : ''} ${!props.branco && !props.flash && props.digitos.length === i ? 'digit-cursor' : ''}`}>{props.branco ? '' : props.digitos[i] ?? ''}</span>
-            ))}
-          </div>
-          <div className="cand-info">
-            {props.branco ? (
-              <div className="cand-blank"><span>VOTO EM BRANCO</span></div>
-            ) : props.candidato ? (
-              <>
-                <p className="cand-name">{props.candidato.nome}</p>
-                <p className="cand-row"><span>Partido</span><b>{props.candidato.partido}</b></p>
-                <p className="cand-row"><span>Número</span><b>{props.candidato.numero}</b></p>
-                {props.candidato.vice && (<p className="cand-row"><span>{cargoViceLabel(props.cargoAtual)}</span><b>{props.candidato.vice}</b></p>)}
-              </>
-            ) : props.completo ? (
-              <div className="cand-error"><span>NÚMERO ERRADO</span><small>Voto nulo. Aperte CORRIGE ou CONFIRMA.</small></div>
-            ) : (
-              <div className="cand-waiting"><span>Digite o número do candidato</span></div>
-            )}
-          </div>
+        <div className="digits" aria-label="Números digitados">
+          {Array.from({ length: props.totalDigitos }).map((_, i) => (
+            <span key={i} className={`digit ${props.branco ? 'digit-blank' : ''} ${!props.branco && !props.flash && props.digitos.length === i ? 'digit-cursor' : ''}`}>{props.branco ? '' : props.digitos[i] ?? ''}</span>
+          ))}
         </div>
         <div className="cand-photo">
           {props.branco ? (
@@ -95,6 +81,22 @@ export function TelaVoto(props: {
             <span>{iniciais(props.candidato.nome)}</span>
           ) : (
             <span className="cand-photo-empty">foto</span>
+          )}
+        </div>
+        <div className="cand-info">
+          {props.branco ? (
+            <div className="cand-blank"><span>VOTO EM BRANCO</span></div>
+          ) : props.candidato ? (
+            <>
+              <p className="cand-name">{props.candidato.nome}</p>
+              <p className="cand-row"><span>Partido</span><b>{props.candidato.partido}</b></p>
+              <p className="cand-row"><span>Número</span><b>{props.candidato.numero}</b></p>
+              {props.candidato.vice && (<p className="cand-row"><span>{cargoViceLabel(props.cargoAtual)}</span><b>{props.candidato.vice}</b></p>)}
+            </>
+          ) : props.completo ? (
+            <div className="cand-error"><span>NÚMERO ERRADO</span><small>Voto nulo. Aperte CORRIGE ou CONFIRMA.</small></div>
+          ) : (
+            <div className="cand-waiting"><span>Digite o número do candidato</span></div>
           )}
         </div>
       </div>
@@ -126,7 +128,7 @@ export function BarraLateral(props: { candidates: Candidate[] }) {
       <div className="side-card">
         <h2>Como votar</h2>
         <ol>
-          <li>Escolha o estado e a cidade da sua seção.</li>
+          <li>Escolha a zona e a cidade da sua seção.</li>
           <li>Digite o número do candidato no teclado.</li>
           <li>Confira nome e partido na tela.</li>
           <li>Aperte <b>CONFIRMA</b> e vote no próximo cargo.</li>
@@ -142,10 +144,10 @@ export function BarraLateral(props: { candidates: Candidate[] }) {
       </div>
       <div className="side-card">
         <h2>Painel do administrador</h2>
-        <p>Lance candidatos e acompanhe cada voto, com estado e cidade.</p>
+        <p>Lance candidatos e acompanhe cada voto, com zona e cidade.</p>
         <Link className="btn-admin" href="/admin">ABRIR PAINEL</Link>
       </div>
-      <p className="disclaimer">Projeto de demonstração. Não coleta dados pessoais: apenas estado, município e um identificador técnico embaralhado do aparelho.</p>
+      <p className="disclaimer">Projeto de demonstração. Não coleta nome nem dados pessoais. Guardamos só a zona, a cidade, o horário do voto e um código técnico embaralhado do aparelho.</p>
     </aside>
   );
 }
