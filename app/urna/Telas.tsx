@@ -18,12 +18,22 @@ export function iniciais(nome: string): string {
 export function TelaInicio(props: {
   uf: string; cidade: string; onUf: (v: string) => void; onCidade: (v: string) => void;
   podeIniciar: boolean; onIniciar: () => void; carregando: boolean; cargosAtivos: Cargo[];
+  abertaAgora: boolean;
 }) {
   const nomeCidade = props.uf ? ufInfo(props.uf)?.cidades ?? [] : [];
   return (
     <div className="welcome">
       <h2>Identificação do eleitor</h2>
       <p className="welcome-sub">Informe o estado e o município da sua seção eleitoral para começar.</p>
+      {!props.abertaAgora ? (
+        <p className="note note-error" style={{ textAlign: 'center', fontWeight: 700 }}>
+          VOTAÇÃO FECHADA — aguarde o administrador abrir a urna.
+        </p>
+      ) : (
+        <p className="note" style={{ textAlign: 'center', fontWeight: 700 }}>
+          Votação aberta. Cada voto vale 1.000 pontos e você pode votar quantas vezes quiser.
+        </p>
+      )}
       <label className="field"><span>Estado (UF)</span>
         <select value={props.uf} onChange={(e) => props.onUf(e.target.value)}>
           <option value="">Selecione…</option>
