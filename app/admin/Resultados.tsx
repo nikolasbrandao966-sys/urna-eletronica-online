@@ -20,20 +20,17 @@ function Kpi({ titulo, valor }: { titulo: string; valor: number | string }) {
 }
 
 export default function Resultados({ resumo, porCargo, porEstado, porCidade }: Props) {
-  const validosPts = porCargo.reduce((s, c) => s + c.validos, 0);
-  const brancosPts = porCargo.reduce((s, c) => s + c.brancos, 0);
-  const nulosPts = porCargo.reduce((s, c) => s + c.nulos, 0);
   return (
     <section className="stack">
       <Periodo />
       <div className="kpis">
         <Kpi titulo="Pontos registrados" valor={fmtPontos(resumo.pontosTotal ?? resumo.total)} />
         <Kpi titulo="Detalhes dos votos" valor={`${fmtNumero(resumo.total)} votos`} />
-        <Kpi titulo="Votos válidos (pontos)" valor={fmtPontos(validosPts)} />
-        <Kpi titulo="Brancos (pontos)" valor={fmtPontos(brancosPts)} />
-        <Kpi titulo="Nulos (pontos)" valor={fmtPontos(nulosPts)} />
+        <Kpi titulo="Votos válidos (pontos)" valor={fmtPontos(porCargo.reduce((s, c) => s + c.validos, 0))} />
+        <Kpi titulo="Brancos (pontos)" valor={fmtPontos(porCargo.reduce((s, c) => s + c.brancos, 0))} />
+        <Kpi titulo="Nulos (pontos)" valor={fmtPontos(porCargo.reduce((s, c) => s + c.nulos, 0))} />
         <Kpi titulo="Eleitores (aparelhos)" valor={resumo.eleitores} />
-        <Kpi titulo="Estados atingidos" valor={`${resumo.estados} / 27`} />
+        <Kpi titulo="Zonas atingidas" valor={`${resumo.estados} / 6`} />
       </div>
 
       {resumo.total === 0 && (
@@ -81,8 +78,8 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
       <div className="grid-2">
         <article className="card">
           <header className="card-head">
-            <h2>Votos por estado</h2>
-            <span>{porEstado.length} UFs</span>
+            <h2>Votos por zona</h2>
+            <span>{porEstado.length} zonas</span>
           </header>
           {porEstado.length === 0 ? (
             <p className="muted">Sem dados.</p>
@@ -91,8 +88,8 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
               <table className="table">
                 <thead>
                   <tr>
-                    <th>UF</th>
-                    <th>Estado</th>
+                    <th>Zona</th>
+                    <th>Nome</th>
                     <th className="num">Votos</th>
                     <th className="num">%</th>
                     <th className="num">Brancos</th>
