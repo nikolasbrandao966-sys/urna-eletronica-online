@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ADMIN_COOKIE, verifyToken } from '@/lib/auth';
 import { createCandidate, deleteCandidate, listCandidates, updateCandidate } from '@/lib/store';
-import { CARGOS, type Cargo } from '@/lib/types';
+import { CARGOS, DIGITS_POR_CARGO, type Cargo } from '@/lib/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ function unauthorized() {
 
 function normalizeNumero(cargo: Cargo, value: unknown): string {
   const digits = String(value ?? '').replace(/\D/g, '');
-  const len = cargo === 'Deputado Federal' ? 4 : 2;
+  const len = DIGITS_POR_CARGO[cargo];
   return digits.padStart(len, '0').slice(-len);
 }
 
@@ -101,7 +101,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   if (!isAuthed(request)) return unauthorized();
   const id = new URL(request.url).searchParams.get('id');
-  if (!id) return NextResponse.json({ error: 'Candidato não informado.' }, { status: 400 });
+  if (!id) return NextResponse.json({ error: 'Candidato não informado.' }, { status: 404 });
   const removed = await deleteCandidate(id);
   if (!removed) return NextResponse.json({ error: 'Candidato não encontrado.' }, { status: 404 });
   return NextResponse.json({ ok: true });
