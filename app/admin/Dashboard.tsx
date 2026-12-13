@@ -147,10 +147,20 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
       {(erro || aviso) && (
         <div className={`alert ${erro ? 'alert-error' : 'alert-ok'}`}>
           {erro || aviso}
-          <button onClick={() => { setErro(''); setAviso('.data') || 'Não foi possível salvar.'); return; }
-      setAviso(editando ? 'Candidato atualizado.' : `Candidato ${form.nome} lançado.`);
-      setForm({ ...FORM_VAZIO, cargo: form.cargo });
-      await carregar();
-    } catch { setErro('Falha de conexão ao salvar.'); }
-    finally { setSalvando(false); }
-  }
+          <button onClick={() => { setErro(''); setAviso(''); }}>×</button>
+        </div>
+      )}
+
+      {aba === 'resultados' && (
+        <Resultados resumo={resumo} porCargo={porCargo} porEstado={porEstado} porCidade={porCidade} />
+      )}
+      {aba === 'candidatos' && (
+        <Candidatos candidates={candidates} form={form} setForm={setForm} salvar={salvarCandidato} remover={remover} salvando={salvando} />
+      )}
+      {aba === 'votos' && (
+        <Votos votosFiltrados={votosFiltrados} total={votes.length} filtroUf={filtroUf} setFiltroUf={setFiltroUf} filtroCargo={filtroCargo} setFiltroCargo={setFiltroCargo} busca={busca} setBusca={setBusca} exportarCsv={exportarCsv} />
+      )}
+      {aba === 'config' && <Config armazenamento={armazenamento} zerarVotos={zerarVotos} />}
+    </main>
+  );
+}
