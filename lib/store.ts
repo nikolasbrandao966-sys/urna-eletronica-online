@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
@@ -8,8 +9,26 @@ const DATABASE_URL = process.env.DATABASE_URL?.trim();
 const usePostgres = Boolean(DATABASE_URL);
 const sql = usePostgres ? neon(DATABASE_URL as string) : null;
 
-const DATA_DIR = process.env.URNA_DATA_DIR || path.join(process.cwd(), '.data');
-const DATA_FILE = path.join(DATA_DIR, 'db.json');
+let dataDirCache: string | null = null;
+
+/** Pasta de dados. Se o disco for somente leitura (Vercel), usa a pasta temporária. */
+async function dataDir(): Promise<string> {
+  if (dataDirCache) return dataDirCache;
+  const preferred = process.env.URNA_DATA_DIR || path.join(process.cwd(), '.data');
+  try {
+    await fs.mkdir(preferred, { recursive: true });
+    dataDirCache = preferred;
+  } catch {
+    const fallback = path.join(os.tmpdir(), 'urna-data');
+    await fs.mkdir(fallback, { recursive: true });
+    dataDirCache = fallback;
+  }
+  return dataDirCache;
+}
+
+async function dataFile(): Promise<string> {
+  return path.join(await dataDir(), 'db.json');
+}
 
 type FileDB = { candidates: Candidate[]; votes: Vote[] };
 
@@ -23,10 +42,6 @@ function newId() {
 function now() {
   return new Date().toISOString();
 }
-
-/* ------------------------------------------------------------------ */
-/* Seed                                                                */
-/* ------------------------------------------------------------------ */
 
 const SEED: Array<Omit<Candidate, 'id' | 'createdAt'>> = [
   { numero: '12', nome: 'Marina Alencar', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Presidente', vice: 'João Bittencourt', foto: null },
@@ -44,11 +59,7 @@ const SEED: Array<Omit<Candidate, 'id' | 'createdAt'>> = [
 ];
 
 async function seedCandidates(): Promise<Candidate[]> {
-  const created = SEED.map((item) => ({
-    ...item,
-    id: newId(),
-    createdAt: now(),
-  }));
+  const created = SEED.map((item) => ({ ...item, id: newId(), createdAt: now() }));
   if (usePostgres && sql) {
     for (const c of created) {
       await sql`
@@ -64,10 +75,6 @@ async function seedCandidates(): Promise<Candidate[]> {
   }
   return created;
 }
-
-/* ------------------------------------------------------------------ */
-/* Schema / arquivo                                                    */
-/* ------------------------------------------------------------------ */
 
 async function ensureSchema(): Promise<void> {
   if (!schemaReady) {
@@ -98,7 +105,7 @@ async function ensureSchema(): Promise<void> {
         const rows = (await sql`SELECT COUNT(*)::int AS total FROM candidates`) as Array<{ total: number }>;
         if (!rows[0]?.total) await seedCandidates();
       } else {
-        await fs.mkdir(DATA_DIR, { recursive: true });
+        await fs.mkdir(await dataDir(), { recursive: true });
         const db = await readFileDb();
         if (db.candidates.length === 0) await seedCandidates();
       }
@@ -112,7 +119,7 @@ async function ensureSchema(): Promise<void> {
 
 async function readFileDb(): Promise<FileDB> {
   try {
-    const raw = await fs.readFile(DATA_FILE, 'utf8');
+    const raw = await fs.readFile(await dataFile(), 'utf8');
     const parsed = JSON.parse(raw) as Partial<FileDB>;
     return {
       candidates: Array.isArray(parsed.candidates) ? parsed.candidates : [],
@@ -125,18 +132,15 @@ async function readFileDb(): Promise<FileDB> {
 
 async function writeFileDb(db: FileDB): Promise<void> {
   const run = async () => {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    const tmp = `${DATA_FILE}.${process.pid}.tmp`;
+    await fs.mkdir(await dataDir(), { recursive: true });
+    const file = await dataFile();
+    const tmp = `${file}.${process.pid}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(db, null, 2), 'utf8');
-    await fs.rename(tmp, DATA_FILE);
+    await fs.rename(tmp, file);
   };
   writeLock = writeLock.then(run, run);
   await writeLock;
 }
-
-/* ------------------------------------------------------------------ */
-/* Candidates                                                          */
-/* ------------------------------------------------------------------ */
 
 function rowToCandidate(row: Record<string, unknown>): Candidate {
   return {
@@ -153,15 +157,17 @@ function rowToCandidate(row: Record<string, unknown>): Candidate {
 
 export async function listCandidates(): Promise<Candidate[]> {
   await ensureSchema();
+  const order = CARGOS as readonly string[];
   if (usePostgres && sql) {
     const rows = (await sql`SELECT * FROM candidates ORDER BY cargo ASC, numero ASC`) as Array<Record<string, unknown>>;
-    const list = rows.map(rowToCandidate);
-    const order = CARGOS as readonly string[];
-    return list.sort((a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero));
+    return rows
+      .map(rowToCandidate)
+      .sort((a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero));
   }
   const db = await readFileDb();
-  const order = CARGOS as readonly string[];
-  return [...db.candidates].sort((a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero));
+  return [...db.candidates].sort(
+    (a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero),
+  );
 }
 
 export type CandidateInput = {
@@ -241,10 +247,6 @@ export async function deleteCandidate(id: string): Promise<boolean> {
   return db.candidates.length < before;
 }
 
-/* ------------------------------------------------------------------ */
-/* Votes                                                               */
-/* ------------------------------------------------------------------ */
-
 function rowToVote(row: Record<string, unknown>): Vote {
   return {
     id: String(row.id),
@@ -271,7 +273,8 @@ export async function castVotes(
       input.tipo === 'valido' && input.numero
         ? list.find((c) => c.cargo === input.cargo && c.numero === input.numero)
         : undefined;
-    const tipo: TipoVoto = input.tipo === 'valido' && match ? 'valido' : input.tipo === 'branco' ? 'branco' : 'nulo';
+    const tipo: TipoVoto =
+      input.tipo === 'valido' && match ? 'valido' : input.tipo === 'branco' ? 'branco' : 'nulo';
     return {
       id: newId(),
       cargo: input.cargo,
