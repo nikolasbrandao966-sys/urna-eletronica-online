@@ -33,6 +33,10 @@ export function fmtPontos(total: number): string {
   return total.toLocaleString('pt-BR');
 }
 
+export function fmtNumero(total: number): string {
+  return total.toLocaleString('pt-BR');
+}
+
 export type Aba = 'resultados' | 'candidatos' | 'votos' | 'config';
 
 export type Form = {
