@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     const cidade = String(body.cidade ?? '').trim();
 
     if (!UF_CODES.includes(uf)) {
-      return NextResponse.json({ error: 'Selecione uma zona válida.' }, { status: 400 });
+      return NextResponse.json({ error: 'Selecione um estado válido.' }, { status: 400 });
     }
     if (cidade.length < 2 || cidade.length > 80) {
       return NextResponse.json({ error: 'Informe a cidade onde você está votando.' }, { status: 400 });
