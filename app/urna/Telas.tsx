@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { CARGOS, DIGITS_POR_CARGO, cargoViceLabel, type Candidate, type Cargo, type NewVoteInput } from '@/lib/types';
+import { CARGOS, DIGITS_POR_CARGO, apareceNoEstado, cargoDeEstado, cargoViceLabel, type Candidate, type Cargo, type NewVoteInput } from '@/lib/types';
 import { UFS, ufInfo } from '@/lib/ufs';
 import { NOME_ELEICAO } from '@/lib/marca';
 
@@ -16,7 +16,7 @@ export function iniciais(nome: string): string {
 export function TelaInicio(props: {
   uf: string; cidade: string; jaVotou: boolean; onUf: (v: string) => void; onCidade: (v: string) => void;
   podeIniciar: boolean; onIniciar: () => void; carregando: boolean; cargosAtivos: Cargo[];
-  abertaAgora: boolean;
+  abertaAgora: boolean; semGovernadorDoEstado?: boolean;
 }) {
   const nomeCidade = props.uf ? ufInfo(props.uf)?.cidades ?? [] : [];
   return (
@@ -53,17 +53,25 @@ export function TelaInicio(props: {
       {!props.carregando && props.cargosAtivos.length === 0 && (
         <p className="note note-error">Nenhum candidato cadastrado. Peça ao administrador para lançar os candidatos no <Link href="/admin">painel</Link>.</p>
       )}
+      {!props.carregando && props.semGovernadorDoEstado && (
+        <p className="note note-error">
+          Ainda não há candidato a governador de {props.uf}. Peça ao administrador para lançar um no <Link href="/admin">painel</Link> com este estado.
+        </p>
+      )}
     </div>
   );
 }
 
 export function TelaVoto(props: {
   cargoAtual: Cargo; digitos: string; branco: boolean; candidato?: Candidate;
-  completo: boolean; totalDigitos: number; flash: string | null;
+  completo: boolean; totalDigitos: number; flash: string | null; uf?: string;
 }) {
+  const titulo = props.uf && cargoDeEstado(props.cargoAtual)
+    ? `${props.cargoAtual.toUpperCase()} — ${props.uf.toUpperCase()}`
+    : props.cargoAtual.toUpperCase();
   return (
     <div className={`vote ${props.flash ? `vote-flash vote-${props.flash}` : ''}`}>
-      <div className="vote-head"><span>SEU VOTO PARA</span><strong>{props.cargoAtual.toUpperCase()}</strong></div>
+      <div className="vote-head"><span>SEU VOTO PARA</span><strong>{titulo}</strong></div>
       <div className="vote-mid">
         <div className={`digits digits-${props.totalDigitos}`} aria-label="Números digitados">
           {Array.from({ length: props.totalDigitos }).map((_, i) => (
@@ -121,7 +129,7 @@ export function TelaFim(props: { cidade: string; uf: string; erro: string; jaVot
   );
 }
 
-export function BarraLateral(props: { candidates: Candidate[] }) {
+export function BarraLateral(props: { candidates: Candidate[]; uf?: string }) {
   return (
     <aside className="side">
       <div className="side-card">
@@ -130,15 +138,24 @@ export function BarraLateral(props: { candidates: Candidate[] }) {
           <li>Escolha o estado e a cidade da sua seção.</li>
           <li>Digite o número do candidato no teclado.</li>
           <li>Confira nome e partido na tela.</li>
-          <li>Aperte <b>CONFIRMA</b> para confirmar e vote no próximo cargo.</li>
+          <li>Aperte <b>CONFIRMA</b> e vote no próximo cargo.</li>
         </ol>
       </div>
       <div className="side-card">
         <h2>{NOME_ELEICAO}</h2>
         <ul className="cargo-list">
-          {CARGOS.map((cargo) => (
-            <li key={cargo}><span>{cargo}</span><b>{props.candidates.filter((c) => c.cargo === cargo).length} candidatos</b></li>
-          ))}
+          {CARGOS.map((cargo) => {
+            const todos = props.candidates.filter((c) => c.cargo === cargo);
+            if (props.uf && cargoDeEstado(cargo)) {
+              const doEstado = todos.filter((c) => apareceNoEstado(c, props.uf as string));
+              return (
+                <li key={cargo}><span>{cargo} ({props.uf})</span><b>{doEstado.length} candidatos</b></li>
+              );
+            }
+            return (
+              <li key={cargo}><span>{cargo}</span><b>{todos.length} candidatos</b></li>
+            );
+          })}
         </ul>
       </div>
       <div className="side-card">
