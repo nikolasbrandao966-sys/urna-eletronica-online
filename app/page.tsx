@@ -7,6 +7,8 @@ import { DIGITS, TelaFim, TelaInicio, TelaVoto, BarraLateral } from './urna/Tela
 import { Teclado } from './urna/Teclado';
 import type { Fase, Flash } from './urna/tipos';
 
+type EleicaoPublica = { aberta: boolean; abreEm: string | null; fechaEm: string | null; abertaAgora: boolean };
+
 export default function HomePage() {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -22,22 +24,25 @@ export default function HomePage() {
   const [hora, setHora] = useState('');
   const [mudo, setMudoState] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [eleicao, setEleicao] = useState<EleicaoPublica | null>(null);
+  const [agora, setAgora] = useState(Date.now());
 
   useEffect(() => {
     setMudoState(initMute());
     const tick = () => setHora(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
     tick();
     const timer = window.setInterval(tick, 1000);
+    const relogio = window.setInterval(() => setAgora(Date.now()), 1000);
     const savedUf = window.localStorage.getItem('urna:uf');
     const savedCidade = window.localStorage.getItem('urna:cidade');
     if (savedUf) setUf(savedUf);
     if (savedCidade) setCidade(savedCidade);
     fetch('/api/candidates')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('falha'))))
-      .then((data: { candidates: Candidate[] }) => setCandidates(data.candidates ?? []))
+      .then((data: { candidates: Candidate[]; eleicao?: EleicaoPublica }) => { setCandidates(data.candidates ?? []); if (data.eleicao) setEleicao(data.eleicao); })
       .catch(() => setErro('Não foi possível carregar os candidatos.'))
       .finally(() => setCarregando(false));
-    return () => window.clearInterval(timer);
+    return () => { window.clearInterval(timer); window.clearInterval(relogio); };
   }, []);
 
   const cargosAtivos = useMemo(() => CARGOS.filter((c) => candidates.some((x) => x.cargo === c)), [candidates]);
@@ -48,7 +53,14 @@ export default function HomePage() {
   const candidato = candidatosDoCargo.find((c) => c.numero === numeroDigitado);
   const completo = digitos.length === totalDigitos;
   const travado = flash !== null || enviando;
-  const podeIniciar = Boolean(uf) && cidade.trim().length >= 2 && cargosAtivos.length > 0;
+  const abertaAgora = useMemo(() => {
+    if (!eleicao) return false;
+    if (!eleicao.aberta) return false;
+    if (eleicao.abreEm && agora < new Date(eleicao.abreEm).getTime()) return false;
+    if (eleicao.fechaEm && agora >= new Date(eleicao.fechaEm).getTime()) return false;
+    return true;
+  }, [eleicao, agora]);
+  const podeIniciar = abertaAgora && Boolean(uf) && cidade.trim().length >= 2 && cargosAtivos.length > 0;
 
   function iniciar() {
     if (!podeIniciar) { playError(); return; }
@@ -124,7 +136,7 @@ export default function HomePage() {
               <div className="screen-body">
                 {fase === 'inicio' && (
                   <TelaInicio uf={uf} cidade={cidade} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar}
-                    onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} />
+                    onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} abertaAgora={abertaAgora} />
                 )}
                 {fase === 'votando' && cargoAtual && (
                   <TelaVoto cargoAtual={cargoAtual} digitos={digitos} branco={branco} candidato={candidato}
@@ -134,11 +146,11 @@ export default function HomePage() {
               </div>
               <div className="screen-bar screen-bar-bottom">
                 <span>{fase === 'votando' ? `VOTO ${indice + 1} DE ${cargosAtivos.length}` : fase === 'fim' ? 'VOTAÇÃO ENCERRADA' : 'MESA RECEPTORA'}</span>
-                <span className="screen-uf">{uf || '--'} {cidade ? `· ${cidade}` : ''}</span>
+                <span className="screen-uf">{abertaAgora ? 'ABERTA' : 'FECHADA'} · {uf || '--'} {cidade ? `· ${cidade}` : ''}</span>
               </div>
             </div>
             <Teclado travado={travado} votando={fase === 'votando'} onDigitar={digitar} onBranco={votarBranco}
-              onCorrige={corrigir} onConfirma={confirmar} />
+              onCorrige={confirmar} onConfirma={confirmar} />
           </div>
           <footer className="urna-foot">
             <span>{NOME_ELEICAO.toUpperCase()}</span>
