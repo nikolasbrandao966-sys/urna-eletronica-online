@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { NOME_ELEICAO } from '@/lib/marca';
 import { CARGOS, type Candidate, type Vote } from '@/lib/types';
 import { ufInfo } from '@/lib/ufs';
 import Candidatos from './Candidatos';
@@ -230,11 +231,12 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
             <span>TSE</span>
           </div>
           <div>
-            <h1>Painel do administrador</h1>
+            <h1>{NOME_ELEICAO}</h1>
             <p>
+              Painel do administrador ·{' '}
               {resumo.total === 0
-                ? 'Nenhum voto registrado.'
-                : `${resumo.total} votos registrados em ${resumo.estados} estado${resumo.estados === 1 ? '' : 's'}.`}
+                ? 'nenhum voto registrado'
+                : `${resumo.total} votos em ${resumo.estados} estado${resumo.estados === 1 ? '' : 's'}`}
               <span className={`badge ${armazenamento === 'postgres' ? 'badge-ok' : 'badge-warn'}`}>
                 {armazenamento === 'postgres' ? 'Postgres' : 'Armazenamento local'}
               </span>
