@@ -1,6 +1,6 @@
 'use client';
 
-import { CARGOS, type Candidate, type Cargo } from '@/lib/types';
+import { CARGOS, DIGITS_POR_CARGO, type Candidate, type Cargo } from '@/lib/types';
 import { FORM_VAZIO, type Form } from './tipos';
 
 type Props = {
@@ -39,13 +39,13 @@ export default function Candidatos({ candidates, form, setForm, salvar, remover,
             </select>
           </label>
           <label className="field">
-            <span>Número ({form.cargo === 'Deputado Federal' ? '4 dígitos' : '2 dígitos'})</span>
+            <span>Número ({DIGITS_POR_CARGO[form.cargo]} dígitos)</span>
             <input
               value={form.numero}
               onChange={(e) => setForm({ ...form, numero: e.target.value.replace(/\D/g, '') })}
               inputMode="numeric"
-              maxLength={form.cargo === 'Deputado Federal' ? 4 : 2}
-              placeholder={form.cargo === 'Deputado Federal' ? '0000' : '00'}
+              maxLength={DIGITS_POR_CARGO[form.cargo]}
+              placeholder={'0'.repeat(DIGITS_POR_CARGO[form.cargo])}
               required
             />
           </label>
