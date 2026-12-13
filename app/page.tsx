@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { CARGOS, type Candidate, type NewVoteInput } from '@/lib/types';
+import { CARGOS, apareceNoEstado, cargoDeEstado, type Candidate, type Cargo, type NewVoteInput } from '@/lib/types';
 import { NOME_ELEICAO } from '@/lib/marca';
 import { initMute, playConfirm, playError, playFim, playKey, playKeyBaixa, setMuted } from '@/lib/sound';
 import { DIGITS, TelaFim, TelaInicio, TelaVoto, BarraLateral } from './urna/Telas';
@@ -47,10 +47,23 @@ export default function HomePage() {
     return () => { window.clearInterval(timer); window.clearInterval(relogio); };
   }, []);
 
-  const cargosAtivos = useMemo(() => CARGOS.filter((c) => candidates.some((x) => x.cargo === c)), [candidates]);
+  // Cargos de estado (Governador, Senador, Deputado Estadual) só entram na
+  // urna se houver candidato daquele estado. Presidente e Deputado Federal
+  // valem para todos os estados.
+  const visiveis = useMemo(
+    () =>
+      uf
+        ? candidates.filter((c) => apareceNoEstado(c, uf))
+        : candidates.filter((c) => (c.cargo === 'Presidente' || c.cargo === 'Deputado Federal') && !c.uf),
+    [candidates, uf],
+  );
+  const cargosAtivos = useMemo(
+    () => CARGOS.filter((c) => visiveis.some((x) => x.cargo === c)),
+    [visiveis],
+  );
   const cargoAtual = cargosAtivos[indice];
   const totalDigitos = cargoAtual ? DIGITS[cargoAtual] : 2;
-  const candidatosDoCargo = candidates.filter((c) => c.cargo === cargoAtual);
+  const candidatosDoCargo = visiveis.filter((c) => c.cargo === cargoAtual);
   const numeroDigitado = digitos.padStart(totalDigitos, '0');
   const candidato = candidatosDoCargo.find((c) => c.numero === numeroDigitado);
   const completo = digitos.length === totalDigitos;
@@ -63,6 +76,8 @@ export default function HomePage() {
     return true;
   }, [eleicao, agora]);
   const podeIniciar = abertaAgora && !jaVotou && Boolean(uf) && cidade.trim().length >= 2 && cargosAtivos.length > 0;
+  const semGovernadorDoEstado = Boolean(uf) && cargoDeEstado('Governador') &&
+    !candidates.some((c) => c.cargo === 'Governador' && apareceNoEstado(c, uf));
 
   function iniciar() {
     if (!podeIniciar) { playError(); return; }
@@ -154,11 +169,12 @@ export default function HomePage() {
               <div className="screen-body">
                 {fase === 'inicio' && (
                   <TelaInicio uf={uf} cidade={cidade} jaVotou={jaVotou} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar}
-                    onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} abertaAgora={abertaAgora} />
+                    onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} abertaAgora={abertaAgora}
+                    semGovernadorDoEstado={semGovernadorDoEstado} />
                 )}
                 {fase === 'votando' && cargoAtual && (
                   <TelaVoto cargoAtual={cargoAtual} digitos={digitos} branco={branco} candidato={candidato}
-                    completo={completo} totalDigitos={totalDigitos} flash={flash} />
+                    completo={completo} totalDigitos={totalDigitos} flash={flash} uf={uf} />
                 )}
                 {fase === 'fim' && <TelaFim cidade={cidade} uf={uf} erro={erro} jaVotou={jaVotou} onReiniciar={reiniciar} />}
               </div>
@@ -177,7 +193,7 @@ export default function HomePage() {
           </footer>
         </div>
       </section>
-      <BarraLateral candidates={candidates} />
+      <BarraLateral candidates={candidates} uf={uf} />
     </main>
   );
 }
