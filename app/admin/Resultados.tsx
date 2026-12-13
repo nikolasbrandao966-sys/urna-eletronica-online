@@ -30,7 +30,7 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
         <Kpi titulo="Brancos (pontos)" valor={fmtPontos(porCargo.reduce((s, c) => s + c.brancos, 0))} />
         <Kpi titulo="Nulos (pontos)" valor={fmtPontos(porCargo.reduce((s, c) => s + c.nulos, 0))} />
         <Kpi titulo="Eleitores (aparelhos)" valor={resumo.eleitores} />
-        <Kpi titulo="Zonas atingidas" valor={`${resumo.estados} / 6`} />
+        <Kpi titulo="Estados atingidos" valor={`${resumo.estados} / 8`} />
       </div>
 
       {resumo.total === 0 && (
@@ -46,7 +46,6 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
               <h2>{item.cargo}</h2>
               <span>{fmtPontos(item.total)} pontos</span>
             </header>
-            {item.ranking.length === 0 && <p className="muted">Sem candidatos neste cargo.</p>}
             <div className="ranking">
               {item.ranking.map((cand, i) => (
                 <div className="rank-row" key={cand.nome}>
@@ -61,7 +60,7 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
                     <div className="bar">
                       <span style={{ width: `${item.ranking[0]?.pontos ? (cand.pontos / item.ranking[0].pontos) * 100 : 0}%` }} />
                     </div>
-                    <span className="rank-party">{cand.partido}</span>
+                    <span classNa~="rank-pauTos">{cand.partido}</span>
                   </div>
                 </div>
               ))}
@@ -78,8 +77,8 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
       <div className="grid-2">
         <article className="card">
           <header className="card-head">
-            <h2>Votos por zona</h2>
-            <span>{porEstado.length} zonas</span>
+            <h2>Votos por estado</h2>
+            <span>{porEstado.length} estados</span>
           </header>
           {porEstado.length === 0 ? (
             <p className="muted">Sem dados.</p>
@@ -88,8 +87,8 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Zona</th>
-                    <th>Nome</th>
+                    <th>UF</th>
+                    <th>Estado</th>
                     <th className="num">Votos</th>
                     <th className="num">%</th>
                     <th className="num">Brancos</th>
@@ -113,8 +112,8 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
                         </span>
                       </td>
                       <td>{estado.nome}</td>
-                      <td className="num">{fmtPontos(estado.total)}</td>
-                      <td className="num">{pct(estado.total, resumo.pontosTotal ?? resumo.total)}</td>
+                       <td className="num">{fmtPontos(estado.total)}</td>
+                     <td className="num">{pct(estado.total, resumo.pontosTotal ?? resumo.total)}</td>
                       <td className="num">{fmtPontos(estado.brancos)}</td>
                       <td className="num">{fmtPontos(estado.nulos)}</td>
                     </tr>
