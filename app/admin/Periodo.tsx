@@ -5,12 +5,7 @@ import type { EleicaoView } from './tipos';
 
 function fmt(iso: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 function paraInputLocal(iso: string | null): string {
@@ -51,9 +46,7 @@ export default function Periodo() {
         const data = (await res.json()) as { eleicao?: EleicaoView };
         if (data.eleicao) setEleicao(data.eleicao);
       }
-    } catch {
-      // mantém o último estado conhecido
-    }
+    } catch {}
   }
 
   useEffect(() => {
@@ -63,33 +56,21 @@ export default function Periodo() {
   }, []);
 
   useEffect(() => {
-    if (eleicao) {
-      setAbre(paraInputLocal(eleicao.abreEm));
-      setFecha(paraInputLocal(eleicao.fechaEm));
-    }
+    if (eleicao) { setAbre(paraInputLocal(eleicao.abreEm)); setFecha(paraInputLocal(eleicao.fechaEm)); }
   }, [eleicao?.abreEm, eleicao?.fechaEm]);
 
   async function salvar(cfg: { aberta: boolean; abreEm: string | null; fechaEm: string | null }) {
-    setMsg('');
-    setSalvando(true);
+    setMsg(''); setSalvando(true);
     try {
       const res = await fetch('/api/admin/eleicao', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cfg),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        setMsg(data.error || 'Não foi possível salvar o período.');
-        return;
-      }
+      if (!res.ok) { setMsg(data.error || 'Não foi possível salvar o período.'); return; }
       setMsg('Período da urna atualizado.');
       await carregar();
-    } catch {
-      setMsg('Falha de conexão ao salvar.');
-    } finally {
-      setSalvando(false);
-    }
+    } catch { setMsg('Falha de conexão ao salvar.'); }
+    finally { setSalvando(false); }
   }
 
   function abrirAgora() {
@@ -99,90 +80,45 @@ export default function Periodo() {
     void salvar({ aberta: true, abreEm: ini.toISOString(), fechaEm: fim.toISOString() });
   }
 
-  function fecharAgora() {
-    void salvar({ aberta: false, abreEm: null, fechaEm: null });
-  }
+  function fecharAgora() { void salvar({ aberta: false, abreEm: null, fechaEm: null }); }
 
   function agendar() {
-    if (!abre || !fecha) {
-      setMsg('Informe a data e a hora de abrir e de fechar.');
-      return;
-    }
+    if (!abre || !fecha) { setMsg('Informe a data e a hora de abrir e de fechar.'); return; }
     const a = new Date(abre);
     const f = new Date(fecha);
-    if (!(f.getTime() > a.getTime())) {
-      setMsg('A hora de fechar precisa ser depois da hora de abrir.');
-      return;
-    }
+    if (!(f.getTime() > a.getTime())) { setMsg('A hora de fechar precisa ser depois da hora de abrir.'); return; }
     void salvar({ aberta: true, abreEm: a.toISOString(), fechaEm: f.toISOString() });
   }
 
   let status = 'Carregando período…';
   if (eleicao) {
-    if (!eleicao.aberta) {
-      status = 'Urna fechada pelo administrador.';
-    } else if (eleicao.abreEm && agora < new Date(eleicao.abreEm).getTime()) {
-      status = `Agendada para abrir em ${fmt(eleicao.abreEm)}.`;
-    } else if (eleicao.fechaEm && agora >= new Date(eleicao.fechaEm).getTime()) {
-      status = `Votação encerrada em ${fmt(eleicao.fechaEm)}.`;
-    } else {
-      status = `Aberta agora${eleicao.fechaEm ? `, até ${fmt(eleicao.fechaEm)}` : ''}.`;
-    }
+    if (!eleicao.aberta) status = 'Urna fechada pelo administrador.';
+    else if (eleicao.abreEm && agora < new Date(eleicao.abreEm).getTime()) status = `Agendada para abrir em ${fmt(eleicao.abreEm)}.`;
+    else if (eleicao.fechaEm && agora >= new Date(eleicao.fechaEm).getTime()) status = `Votação encerrada em ${fmt(eleicao.fechaEm)}.`;
+    else status = `Aberta agora${eleicao.fechaEm ? `, até ${fmt(eleicao.fechaEm)}` : ''}.`;
   }
-
-  const restam =
-    eleicao?.abertaAgora && eleicao.fechaEm
-      ? tempoRestante(new Date(eleicao.fechaEm).getTime() - agora)
-      : null;
-
+  const restam = eleicao?.abertaAgora && eleicao.fechaEm ? tempoRestante(new Date(eleicao.fechaEm).getTime() - agora) : null;
   const desabilitado = salvando || !eleicao;
 
   return (
     <section className="card" style={{ marginBottom: 16 }}>
-      <header className="card-head">
-        <h2>Período da urna</h2>
-        <span>{status}</span>
-      </header>
+      <header className="card-head"><h2>Período da urna</h2><span>{status}</span></header>
       <p className="muted" style={{ marginTop: 0 }}>
-        Só é possível votar enquanto a urna estiver aberta. Cada voto vale{' '}
-        <strong>1.000 pontos</strong> nos resultados, e a mesma pessoa pode votar quantas vezes
-        quiser.
+        Só é possível votar enquanto a urna estiver aberta. Cada voto vale
+        <strong> um valor diferente perto de mil pontos</strong> (900 a 1.399, conforme o horário),
+        por isso os totais podem cair em números como 1.523, sem ficar redondo. A mesma pessoa pode votar quantas vezes quiser.
         {restam ? ` Tempo restante: ${restam}.` : ''}
       </p>
-
       <div className="filters" style={{ marginBottom: 12 }}>
-        <label className="field field-inline">
-          <span>Abrir por (minutos)</span>
-          <input
-            type="number"
-            min={1}
-            max={525600}
-            value={minutos}
-            onChange={(e) => setMinutos(e.target.value)}
-          />
-        </label>
-        <button className="btn-primary" onClick={abrirAgora} disabled={desabilitado}>
-          ABRIR URNA AGORA
-        </button>
-        <button className="btn-danger" onClick={fecharAgora} disabled={desabilitado}>
-          FECHAR AGORA
-        </button>
+        <label className="field field-inline"><span>Abrir por (minutos)</span><input type="number" min={1} max={525600} value={minutos} onChange={(e) => setMinutos(e.target.value)} /></label>
+        <button className="btn-primary" onClick={abrirAgora} disabled={desabilitado}>ABRIR URNA AGORA</button>
+        <button className="btn-danger" onClick={fecharAgora} disabled={desabilitado}>FECHAR AGORA</button>
       </div>
-
       <div className="filters">
-        <label className="field field-inline">
-          <span>Abrir em</span>
-          <input type="datetime-local" value={abre} onChange={(e) => setAbre(e.target.value)} />
-        </label>
-        <label className="field field-inline">
-          <span>Fechar em</span>
-          <input type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-        </label>
-        <button className="btn-ghost" onClick={agendar} disabled={desabilitado}>
-          Agendar período
-        </button>
+        <label className="field field-inline"><span>Abrir em</span><input type="datetime-local" value={abre} onChange={(e) => setAbre(e.target.value)} /></label>
+        <label className="field field-inline"><span>Fechar em</span><input type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+        <button className="btn-ghost" onClick={agendar} disabled={desabilitado}>Agendar período</button>
       </div>
-
       {msg && <p className="muted">{msg}</p>}
     </section>
   );
