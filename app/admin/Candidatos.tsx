@@ -1,6 +1,7 @@
 'use client';
 
-import { CARGOS, DIGITS_POR_CARGO, type Candidate, type Cargo } from '@/lib/types';
+import { CARGOS, DIGITS_POR_CARGO, cargoDeEstado, type Candidate, type Cargo } from '@/lib/types';
+import { UFS } from '@/lib/ufs';
 import { FORM_VAZIO, type Form } from './tipos';
 
 type Props = {
@@ -38,6 +39,24 @@ export default function Candidatos({ candidates, form, setForm, salvar, remover,
               ))}
             </select>
           </label>
+          {cargoDeEstado(form.cargo) && (
+            <label className="field">
+              <span>Estado do candidato</span>
+              <select
+                value={form.uf}
+                onChange={(e) => setForm({ ...form, uf: e.target.value })}
+                required
+              >
+                <option value="">Selecione o estado…</option>
+                {UFS.map((item) => (
+                  <option key={item.uf} value={item.uf}>
+                    {item.uf} — {item.nome}
+                  </option>
+                ))}
+              </select>
+              <small className="muted">Este candidato só aparece na urna de quem escolher este estado.</small>
+            </label>
+          )}
           <label className="field">
             <span>Número ({DIGITS_POR_CARGO[form.cargo]} dígitos)</span>
             <input
@@ -65,7 +84,6 @@ export default function Candidatos({ candidates, form, setForm, salvar, remover,
               onChange={(e) => setForm({ ...form, partido: e.target.value })}
               maxLength={80}
               placeholder="Sigla ou nome do partido"
-              required
             />
           </label>
           <label className="field">
@@ -106,6 +124,7 @@ export default function Candidatos({ candidates, form, setForm, salvar, remover,
                     <th className="num">Nº</th>
                     <th>Nome</th>
                     <th>Partido</th>
+                    <th>Estado</th>
                     <th>Vice / suplente</th>
                     <th className="num">Ações</th>
                   </tr>
@@ -116,6 +135,7 @@ export default function Candidatos({ candidates, form, setForm, salvar, remover,
                       <td className="num mono">{c.numero}</td>
                       <td>{c.nome}</td>
                       <td>{c.partido}</td>
+                      <td>{c.uf ?? 'Todos'}</td>
                       <td>{c.vice ?? '—'}</td>
                       <td className="num">
                         <button
@@ -127,6 +147,7 @@ export default function Candidatos({ candidates, form, setForm, salvar, remover,
                               nome: c.nome,
                               partido: c.partido,
                               cargo: c.cargo,
+                              uf: c.uf ?? '',
                               vice: c.vice ?? '',
                               foto: c.foto ?? '',
                             })
