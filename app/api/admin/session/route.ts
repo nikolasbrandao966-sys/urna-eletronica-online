@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ADMIN_COOKIE, createToken, defaultPasswordInUse, passwordOk, verifyToken } from '@/lib/auth';
+import { ADMIN_COOKIE, createToken, panelConfigurado, passwordOk, verifyToken } from '@/lib/auth';
 import { storageMode } from '@/lib/store';
 
 export const runtime = 'nodejs';
@@ -14,7 +14,7 @@ function isAuthed(request: Request): boolean {
 export async function GET(request: Request) {
   return NextResponse.json({
     autenticado: isAuthed(request),
-    senhaPadrao: defaultPasswordInUse(),
+    configurado: panelConfigurado(),
     armazenamento: storageMode(),
   });
 }
@@ -22,6 +22,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as { senha?: string };
+    if (!panelConfigurado()) {
+      return NextResponse.json(
+        { error: 'Painel bloqueado: defina a variável ADMIN_PASSWORD na Vercel.' },
+        { status: 503 },
+      );
+    }
     if (!passwordOk(String(body.senha ?? ''))) {
       await new Promise((r) => setTimeout(r, 400));
       return NextResponse.json({ error: 'Senha incorreta.' }, { status: 401 });

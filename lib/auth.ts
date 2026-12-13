@@ -1,15 +1,24 @@
 import crypto from 'node:crypto';
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD?.trim() || 'urna2026';
-const SECRET = process.env.AUTH_SECRET?.trim() || `urna::${ADMIN_PASSWORD}`;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD?.trim() || '';
+const SECRET =
+  process.env.AUTH_SECRET?.trim() ||
+  (ADMIN_PASSWORD ? `urna::${ADMIN_PASSWORD}` : crypto.randomBytes(32).toString('hex'));
+
 export const ADMIN_COOKIE = 'urna_admin';
 const MAX_AGE = 60 * 60 * 8; // 8 horas
+
+/** O painel só abre quando ADMIN_PASSWORD está definida no ambiente. */
+export function panelConfigurado(): boolean {
+  return ADMIN_PASSWORD.length >= 6;
+}
 
 function sign(payload: string): string {
   return crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
 
 export function passwordOk(password: string): boolean {
+  if (!panelConfigurado()) return false;
   const a = Buffer.from(password ?? '');
   const b = Buffer.from(ADMIN_PASSWORD);
   if (a.length !== b.length) return false;
@@ -34,8 +43,4 @@ export function verifyToken(token: string | undefined | null): boolean {
   } catch {
     return false;
   }
-}
-
-export function defaultPasswordInUse(): boolean {
-  return ADMIN_PASSWORD === 'urna2026';
 }
