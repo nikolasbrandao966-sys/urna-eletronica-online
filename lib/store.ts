@@ -30,7 +30,7 @@ async function dataFile(): Promise<string> {
   return path.join(await dataDir(), 'db.json');
 }
 
-type FileDB = { candidates: Candidate[]; votes: Vote[] };
+type FileDB = { candidates: Candidate[]; votes: Vote[]; eleicao?: unknown };
 
 let schemaReady: Promise<void> | null = null;
 let writeLock: Promise<unknown> = Promise.resolve();
@@ -43,6 +43,10 @@ function now() {
   return new Date().toISOString();
 }
 
+/* ------------------------------------------------------------------ */
+/* Seed                                                                */
+/* ------------------------------------------------------------------ */
+
 const SEED: Array<Omit<Candidate, 'id' | 'createdAt'>> = [
   { numero: '12', nome: 'Marina Alencar', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Presidente', vice: 'João Bittencourt', foto: null },
   { numero: '45', nome: 'Rafael Duarte', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Presidente', vice: 'Helena Prado', foto: null },
@@ -50,16 +54,23 @@ const SEED: Array<Omit<Candidate, 'id' | 'createdAt'>> = [
   { numero: '12', nome: 'Beatriz Fontes', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Governador', vice: 'Luís Camargo', foto: null },
   { numero: '45', nome: 'Eduardo Salles', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Governador', vice: 'Renata Braga', foto: null },
   { numero: '13', nome: 'Sônia Vasconcelos', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Governador', vice: 'Caio Rezende', foto: null },
-  { numero: '12', nome: 'Paulo Tavares', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Senador', vice: 'Marta Neves', foto: null },
-  { numero: '45', nome: 'Luciana Rocha', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Senador', vice: 'Fábio Antunes', foto: null },
-  { numero: '13', nome: 'André Basto', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Senador', vice: 'Tereza Melo', foto: null },
+  { numero: '121', nome: 'Paulo Tavares', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Senador', vice: 'Marta Neves', foto: null },
+  { numero: '456', nome: 'Luciana Rocha', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Senador', vice: 'Fábio Antunes', foto: null },
+  { numero: '131', nome: 'André Basto', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Senador', vice: 'Tereza Melo', foto: null },
   { numero: '1234', nome: 'Diego Matos', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Deputado Federal', vice: null, foto: null },
   { numero: '4567', nome: 'Priscila Andrade', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Deputado Federal', vice: null, foto: null },
   { numero: '1313', nome: 'Rogério Pinho', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Deputado Federal', vice: null, foto: null },
+  { numero: '12012', nome: 'Fernanda Lima', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Deputado Estadual', vice: null, foto: null },
+  { numero: '45045', nome: 'Bruno Carvalho', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Deputado Estadual', vice: null, foto: null },
+  { numero: '13013', nome: 'Juliana Freitas', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Deputado Estadual', vice: null, foto: null },
 ];
 
 async function seedCandidates(): Promise<Candidate[]> {
-  const created = SEED.map((item) => ({ ...item, id: newId(), createdAt: now() }));
+  const created = SEED.map((item) => ({
+    ...item,
+    id: newId(),
+    createdAt: now(),
+  }));
   if (usePostgres && sql) {
     for (const c of created) {
       await sql`
@@ -75,6 +86,10 @@ async function seedCandidates(): Promise<Candidate[]> {
   }
   return created;
 }
+
+/* ------------------------------------------------------------------ */
+/* Schema / arquivo                                                    */
+/* ------------------------------------------------------------------ */
 
 async function ensureSchema(): Promise<void> {
   if (!schemaReady) {
@@ -124,6 +139,7 @@ async function readFileDb(): Promise<FileDB> {
     return {
       candidates: Array.isArray(parsed.candidates) ? parsed.candidates : [],
       votes: Array.isArray(parsed.votes) ? parsed.votes : [],
+      eleicao: parsed.eleicao,
     };
   } catch {
     return { candidates: [], votes: [] };
@@ -142,6 +158,10 @@ async function writeFileDb(db: FileDB): Promise<void> {
   await writeLock;
 }
 
+/* ------------------------------------------------------------------ */
+/* Candidates                                                          */
+/* ------------------------------------------------------------------ */
+
 function rowToCandidate(row: Record<string, unknown>): Candidate {
   return {
     id: String(row.id),
@@ -157,17 +177,15 @@ function rowToCandidate(row: Record<string, unknown>): Candidate {
 
 export async function listCandidates(): Promise<Candidate[]> {
   await ensureSchema();
-  const order = CARGOS as readonly string[];
   if (usePostgres && sql) {
     const rows = (await sql`SELECT * FROM candidates ORDER BY cargo ASC, numero ASC`) as Array<Record<string, unknown>>;
-    return rows
-      .map(rowToCandidate)
-      .sort((a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero));
+    const list = rows.map(rowToCandidate);
+    const order = CARGOS as readonly string[];
+    return list.sort((a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero));
   }
   const db = await readFileDb();
-  return [...db.candidates].sort(
-    (a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero),
-  );
+  const order = CARGOS as readonly string[];
+  return [...db.candidates].sort((a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero));
 }
 
 export type CandidateInput = {
@@ -247,6 +265,10 @@ export async function deleteCandidate(id: string): Promise<boolean> {
   return db.candidates.length < before;
 }
 
+/* ------------------------------------------------------------------ */
+/* Votes                                                               */
+/* ------------------------------------------------------------------ */
+
 function rowToVote(row: Record<string, unknown>): Vote {
   return {
     id: String(row.id),
@@ -273,8 +295,7 @@ export async function castVotes(
       input.tipo === 'valido' && input.numero
         ? list.find((c) => c.cargo === input.cargo && c.numero === input.numero)
         : undefined;
-    const tipo: TipoVoto =
-      input.tipo === 'valido' && match ? 'valido' : input.tipo === 'branco' ? 'branco' : 'nulo';
+    const tipo: TipoVoto = input.tipo === 'valido' && match ? 'valido' : input.tipo === 'branco' ? 'branco' : 'nulo';
     return {
       id: newId(),
       cargo: input.cargo,
@@ -323,6 +344,8 @@ export async function resetVotes(): Promise<void> {
     await writeFileDb(db);
   }
 }
+
+export const PONTOS_POR_VOTO = 1000;
 
 export function storageMode(): 'postgres' | 'arquivo' {
   return usePostgres ? 'postgres' : 'arquivo';
