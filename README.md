@@ -1,8 +1,8 @@
-# Urna Eletrônica Online
+# Votação Brookhaven — Urna Eletrônica Online
 
-Simulador de votação online inspirado na urna eletrônica brasileira. Feito com Next.js 15 (App Router), TypeScript e Postgres (Neon) — ou armazenamento local em arquivo quando não há banco configurado.
+Simulador de votação online inspirado na urna eletrônica brasileira. Feito com Next.js 15 (App Router), TypeScript e Postgres (Neon).
 
-> **Simulação educativa.** Este site não é uma votação oficial e não tem vínculo com o TSE.
+> **Simulação.** Este site não é uma votação oficial e não tem vínculo com o TSE.
 
 ## O que o site faz
 
@@ -37,11 +37,14 @@ npm start
 
 | Variável | Obrigatória | Descrição |
 | --- | --- | --- |
-| `DATABASE_URL` | não | Connection string do Postgres (Neon). Sem ela, os dados ficam em `.data/db.json`. |
-| `ADMIN_PASSWORD` | não | Senha do painel. Padrão: `urna2026`. |
-| `AUTH_SECRET` | não | Chave para assinar o cookie de sessão e o hash do aparelho. |
+| `DATABASE_URL` | sim, em produção | Connection string do Postgres (Neon). Sem ela, os dados ficam em arquivo local. |
+| `ADMIN_PASSWORD` | sim | Senha do painel. Defina como segredo e não escreva no código. |
+| `AUTH_SECRET` | recomendado | Chave para assinar o cookie de sessão e o hash do aparelho. |
 
-Na Vercel, defina `DATABASE_URL` para que os votos fiquem guardados de forma permanente. Sem banco, o arquivo local não persiste entre instâncias serverless.
+Nenhum segredo fica no repositório. Configure as variáveis no painel da Vercel
+(Project → Settings → Environment Variables) ou como segredos do projeto.
+
+Sem `ADMIN_PASSWORD`, o painel fica bloqueado e nenhuma senha funciona.
 
 ## Estrutura
 
@@ -58,6 +61,7 @@ lib/
   store.ts                  camada de dados (Postgres ou arquivo)
   auth.ts                   senha e cookie assinado
   sound.ts                  sons da urna (Web Audio)
+  marca.ts                  nome da eleição
   types.ts / ufs.ts         tipos e estados/municípios
 ```
 
@@ -66,3 +70,4 @@ lib/
 - Nenhum dado pessoal: estado, município, horário e um hash truncado do IP (para contar aparelhos).
 - O navegador nunca envia o nome do candidato: o servidor resolve o voto pelo número.
 - Rotas do painel exigem cookie de sessão válido.
+- A senha do painel vem de variável de ambiente. O repositório não guarda a senha.
