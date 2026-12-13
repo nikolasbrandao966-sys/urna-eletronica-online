@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       if (tipo !== 'valido' && tipo !== 'branco' && tipo !== 'nulo') {
         return NextResponse.json({ error: 'Tipo de voto inválido.' }, { status: 400 });
       }
-      const numero = item.numero ? String(item.numero).replace(/\D/g, '').slice(0, 5) : null;
+      const numero = item.numero ? String(item.numero).replace(/\D/g, '') : null;
       if (tipo === 'valido' && (!numero || numero.length !== DIGITS_POR_CARGO[cargo])) {
         return NextResponse.json({ error: 'Número do candidato ausente.' }, { status: 400 });
       }
