@@ -17,6 +17,13 @@ export const DIGITS_POR_CARGO: Record<Cargo, number> = {
   'Deputado Estadual': 4,
 };
 
+/** Cargos escolhidos dentro de um estado. Na urna, só aparecem os candidatos do estado que o eleitor escolheu. */
+export const CARGOS_DE_ESTADO: readonly Cargo[] = ['Governador', 'Senador', 'Deputado Estadual'];
+
+export function cargoDeEstado(cargo: Cargo): boolean {
+  return CARGOS_DE_ESTADO.includes(cargo);
+}
+
 export type TipoVoto = 'valido' | 'branco' | 'nulo';
 
 export type Candidate = {
@@ -25,10 +32,23 @@ export type Candidate = {
   nome: string;
   partido: string;
   cargo: Cargo;
+  /** Estado (UF) do candidato. Vazio = vale para todos os estados (Presidente, Deputado Federal e candidatos antigos sem estado). */
+  uf: string | null;
   vice: string | null;
   foto: string | null;
   createdAt: string;
 };
+
+/**
+ * O candidato aparece na urna do eleitor deste estado?
+ * Cargos de estado (Governador, Senador, Deputado Estadual): só com o mesmo estado.
+ * Cargos nacionais (Presidente, Deputado Federal): qualquer estado, sem estado ligado.
+ */
+export function apareceNoEstado(candidate: Pick<Candidate, 'uf' | 'cargo'>, uf: string): boolean {
+  if (!uf) return false;
+  if (cargoDeEstado(candidate.cargo)) return candidate.uf === uf.toUpperCase();
+  return !candidate.uf || candidate.uf === uf.toUpperCase();
+}
 
 export type Vote = {
   id: string;
