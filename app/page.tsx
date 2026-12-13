@@ -25,6 +25,7 @@ export default function HomePage() {
   const [mudo, setMudoState] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [eleicao, setEleicao] = useState<EleicaoPublica | null>(null);
+  const [jaVotou, setJaVotou] = useState(false);
   const [agora, setAgora] = useState(Date.now());
 
   useEffect(() => {
@@ -37,6 +38,7 @@ export default function HomePage() {
     const savedCidade = window.localStorage.getItem('urna:cidade');
     if (savedUf) setUf(savedUf);
     if (savedCidade) setCidade(savedCidade);
+    if (window.localStorage.getItem('urna:votou') === '1') setJaVotou(true);
     fetch('/api/candidates')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('falha'))))
       .then((data: { candidates: Candidate[]; eleicao?: EleicaoPublica }) => { setCandidates(data.candidates ?? []); if (data.eleicao) setEleicao(data.eleicao); })
@@ -60,7 +62,7 @@ export default function HomePage() {
     if (eleicao.fechaEm && agora >= new Date(eleicao.fechaEm).getTime()) return false;
     return true;
   }, [eleicao, agora]);
-  const podeIniciar = abertaAgora && Boolean(uf) && cidade.trim().length >= 2 && cargosAtivos.length > 0;
+  const podeIniciar = abertaAgora && !jaVotou && Boolean(uf) && cidade.trim().length >= 2 && cargosAtivos.length > 0;
 
   function iniciar() {
     if (!podeIniciar) { playError(); return; }
@@ -83,8 +85,13 @@ export default function HomePage() {
   async function finalizar(todas: NewVoteInput[]) {
     playFim(); setFase('fim'); setEnviando(true);
     try {
-      const res = await fetch('/api/votes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uf, cidade, votos: todas }) });
-      if (!res.ok) {
+      const aparelho = window.localStorage.getItem('urna:aparelho') || crypto.randomUUID();
+      window.localStorage.setItem('urna:aparelho', aparelho);
+      const res = await fetch('/api/votes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uf, cidade, aparelho, votos: todas }) });
+      if (res.ok) {
+        window.localStorage.setItem('urna:votou', '1');
+        setJaVotou(true);
+      } else {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         setErro(data.error || 'O voto não pôde ser registrado.');
       }
@@ -109,6 +116,7 @@ export default function HomePage() {
     else registrar({ cargo: cargoAtual, numero: numeroDigitado, tipo: 'nulo' });
   }
   function reiniciar() {
+    if (jaVotou) return;
     playKey(); setFase('inicio'); setIndice(0); setDigitos(''); setBranco(false); setFlash(null); setSelecoes([]); setErro('');
   }
   function alternarSom() {
@@ -145,14 +153,14 @@ export default function HomePage() {
               <div className="screen-bar"><span>URNA ELETRÔNICA</span><span className="screen-clock">{hora || '--:--:--'}</span></div>
               <div className="screen-body">
                 {fase === 'inicio' && (
-                  <TelaInicio uf={uf} cidade={cidade} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar}
+                  <TelaInicio uf={uf} cidade={cidade} jaVotou={jaVotou} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar}
                     onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} abertaAgora={abertaAgora} />
                 )}
                 {fase === 'votando' && cargoAtual && (
                   <TelaVoto cargoAtual={cargoAtual} digitos={digitos} branco={branco} candidato={candidato}
                     completo={completo} totalDigitos={totalDigitos} flash={flash} />
                 )}
-                {fase === 'fim' && <TelaFim cidade={cidade} uf={uf} erro={erro} onReiniciar={reiniciar} />}
+                {fase === 'fim' && <TelaFim cidade={cidade} uf={uf} erro={erro} jaVotou={jaVotou} onReiniciar={reiniciar} />}
               </div>
               <div className="screen-bar screen-bar-bottom">
                 <span>{fase === 'votando' ? `VOTO ${indice + 1} DE ${cargosAtivos.length}` : fase === 'fim' ? 'VOTAÇÃO ENCERRADA' : 'MESA RECEPTORA'}</span>
