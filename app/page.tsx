@@ -1,1 +1,152 @@
-placeholder
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import { CARGOS, type Candidate, type NewVoteInput } from '@/lib/types';
+import { NOME_ELEICAO } from '@/lib/marca';
+import { initMute, playConfirm, playError, playFim, playKey, setMuted } from '@/lib/sound';
+import { DIGITS, TelaFim, TelaInicio, TelaVoto, BarraLateral } from './urna/Telas';
+import { Teclado } from './urna/Teclado';
+import type { Fase, Flash } from './urna/tipos';
+
+export default function HomePage() {
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
+  const [fase, setFase] = useState<Fase>('inicio');
+  const [indice, setIndice] = useState(0);
+  const [digitos, setDigitos] = useState('');
+  const [branco, setBranco] = useState(false);
+  const [flash, setFlash] = useState<Flash>(null);
+  const [selecoes, setSelecoes] = useState<NewVoteInput[]>([]);
+  const [uf, setUf] = useState('');
+  const [cidade, setCidade] = useState('');
+  const [hora, setHora] = useState('');
+  const [mudo, setMudoState] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    setMudoState(initMute());
+    const tick = () => setHora(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    const savedUf = window.localStorage.getItem('urna:uf');
+    const savedCidade = window.localStorage.getItem('urna:cidade');
+    if (savedUf) setUf(savedUf);
+    if (savedCidade) setCidade(savedCidade);
+    fetch('/api/candidates')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('falha'))))
+      .then((data: { candidates: Candidate[] }) => setCandidates(data.candidates ?? []))
+      .catch(() => setErro('Não foi possível carregar os candidatos.'))
+      .finally(() => setCarregando(false));
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const cargosAtivos = useMemo(() => CARGOS.filter((c) => candidates.some((x) => x.cargo === c)), [candidates]);
+  const cargoAtual = cargosAtivos[indice];
+  const totalDigitos = cargoAtual ? DIGITS[cargoAtual] : 2;
+  const candidatosDoCargo = candidates.filter((c) => c.cargo === cargoAtual);
+  const numeroDigitado = digitos.padStart(totalDigitos, '0');
+  const candidato = candidatosDoCargo.find((c) => c.numero === numeroDigitado);
+  const completo = digitos.length === totalDigitos;
+  const travado = flash !== null || enviando;
+  const podeIniciar = Boolean(uf) && cidade.trim().length >= 2 && cargosAtivos.length > 0;
+
+  function iniciar() {
+    if (!podeIniciar) { playError(); return; }
+    window.localStorage.setItem('urna:uf', uf);
+    window.localStorage.setItem('urna:cidade', cidade.trim());
+    playKey(); setFase('votando'); setIndice(0); setDigitos(''); setBranco(false); setFlash(null); setSelecoes([]); setErro('');
+  }
+  function digitar(d: string) {
+    if (travado || fase !== 'votando' || branco || digitos.length >= totalDigitos) return;
+    playKey(); setDigitos(digitos + d);
+  }
+  function corrigir() {
+    if (travado || fase !== 'votando') return;
+    playKey(); setDigitos(''); setBranco(false);
+  }
+  function votarBranco() {
+    if (travado || fase !== 'votando' || digitos.length > 0) return;
+    playKey(); setBranco(true);
+  }
+  async function finalizar(todas: NewVoteInput[]) {
+    playFim(); setFase('fim'); setEnviando(true);
+    try {
+      const res = await fetch('/api/votes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uf, cidade, votos: todas }) });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setErro(data.error || 'O voto não pôde ser registrado.');
+      }
+    } catch { setErro('Sem conexão: o voto não foi registrado.'); }
+    finally { setEnviando(false); }
+  }
+  function registrar(novo: NewVoteInput) {
+    const todas = [...selecoes, novo];
+    setSelecoes(todas);
+    setFlash(novo.tipo === 'valido' ? 'ok' : novo.tipo);
+    window.setTimeout(() => {
+      if (indice + 1 < cargosAtivos.length) { setIndice(indice + 1); setDigitos(''); setBranco(false); setFlash(null); }
+      else { void finalizar(todas); }
+    }, 950);
+  }
+  function confirmar() {
+    if (travado || fase !== 'votando' || !cargoAtual) return;
+    if (branco) { playConfirm(); registrar({ cargo: cargoAtual, numero: null, tipo: 'branco' }); return; }
+    if (!completo) { playError(); return; }
+    playConfirm();
+    if (candidato) registrar({ cargo: cargoAtual, numero: candidato.numero, tipo: 'valido' });
+    else registrar({ cargo: cargoAtual, numero: numeroDigitado, tipo: 'nulo' });
+  }
+  function reiniciar() {
+    playKey(); setFase('inicio'); setIndice(0); setDigitos(''); setBranco(false); setFlash(null); setSelecoes([]); setErro('');
+  }
+  function alternarSom() {
+    const proximo = !mudo; setMudoState(proximo); setMuted(proximo);
+    if (!proximo) playKey();
+  }
+
+  return (
+    <main className="page">
+      <section className="urna-wrap">
+        <div className="urna">
+          <header className="urna-top">
+            <div className="brand">
+              <div className="seal"><span>TSE</span></div>
+              <div className="brand-text">
+                <h1>{NOME_ELEICAO.toUpperCase()}</h1>
+                <p>Urna eletrônica · Simulador</p>
+              </div>
+            </div>
+            <div className="urna-status"><span className={`led ${fase === 'votando' ? 'led-on' : ''}`} /><span>UE 2026</span></div>
+          </header>
+          <div className="urna-main">
+            <div className="screen" aria-live="polite">
+              <div className="screen-bar"><span>URNA ELETRÔNICA</span><span className="screen-clock">{hora || '--:--:--'}</span></div>
+              <div className="screen-body">
+                {fase === 'inicio' && (
+                  <TelaInicio uf={uf} cidade={cidade} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar}
+                    onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} />
+                )}
+                {fase === 'votando' && cargoAtual && (
+                  <TelaVoto cargoAtual={cargoAtual} digitos={digitos} branco={branco} candidato={candidato}
+                    completo={completo} totalDigitos={totalDigitos} flash={flash} />
+                )}
+                {fase === 'fim' && <TelaFim cidade={cidade} uf={uf} erro={erro} onReiniciar={reiniciar} />}
+              </div>
+              <div className="screen-bar screen-bar-bottom">
+                <span>{fase === 'votando' ? `VOTO ${indice + 1} DE ${cargosAtivos.length}` : fase === 'fim' ? 'VOTAÇÃO ENCERRADA' : 'MESA RECEPTORA'}</span>
+                <span className="screen-uf">{uf || '--'} {cidade ? `· ${cidade}` : ''}</span>
+              </div>
+            </div>
+            <Teclado travado={travado} votando={fase === 'votando'} onDigitar={digitar} onBranco={votarBranco}
+              onCorrige={corrigir} onConfirma={confirmar} />
+          </div>
+          <footer className="urna-foot">
+            <span>{NOME_ELEICAO.toUpperCase()}</span>
+            <button className="sound-toggle" onClick={alternarSom} aria-pressed={!mudo}>SOM {mudo ? 'DESLIGADO' : 'LIGADO'}</button>
+          </footer>
+        </div>
+      </section>
+      <BarraLateral candidates={candidates} />
+    </main>
+  );
+}
