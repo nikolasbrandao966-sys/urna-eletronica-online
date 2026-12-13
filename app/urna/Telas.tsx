@@ -8,9 +8,6 @@ export const DIGITS: Record<Cargo, number> = {
   Presidente: 2, Governador: 2, Senador: 2, 'Deputado Federal': 4,
 };
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-type _NV = NewVoteInput;
-
 export function iniciais(nome: string): string {
   const parts = nome.trim().split(/\s+/);
   const first = parts[0]?.[0] ?? '';
