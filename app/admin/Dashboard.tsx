@@ -60,13 +60,13 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
         body: JSON.stringify({
           ...(editando ? { id: form.id } : {}),
           numero: form.numero, nome: form.nome, partido: form.partido,
-          cargo: form.cargo, vice: form.vice, foto: form.foto,
+          cargo: form.cargo, uf: form.uf, vice: form.vice, foto: form.foto,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) { setErro(data.error || 'Não foi possível salvar.'); return; }
       setAviso(editando ? 'Candidato atualizado.' : `Candidato ${form.nome} lançado.`);
-      setForm({ ...FORM_VAZIO, cargo: form.cargo });
+      setForm({ ...FORM_VAZIO, cargo: form.cargo, uf: form.uf });
       await carregar();
     } catch { setErro('Falha de conexão ao salvar.'); }
     finally { setSalvando(false); }
