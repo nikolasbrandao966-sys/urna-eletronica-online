@@ -2,49 +2,13 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CARGOS, type Candidate, type Cargo, type Vote } from '@/lib/types';
-import { UFS, ufInfo } from '@/lib/ufs';
-
-type Aba = 'resultados' | 'candidatos' | 'votos' | 'config';
-
-type Form = {
-  id: string | null;
-  numero: string;
-  nome: string;
-  partido: string;
-  cargo: Cargo;
-  vice: string;
-  foto: string;
-};
-
-const FORM_VAZIO: Form = {
-  id: null,
-  numero: '',
-  nome: '',
-  partido: '',
-  cargo: 'Presidente',
-  vice: '',
-  foto: '',
-};
-
-function pct(part: number, total: number): string {
-  if (!total) return '0,0%';
-  return `${((part / total) * 100).toFixed(1).replace('.', ',')}%`;
-}
-
-function dataHora(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
-
-function Kpi({ titulo, valor }: { titulo: string; valor: number | string }) {
-  return (
-    <div className="kpi">
-      <span>{titulo}</span>
-      <strong>{valor}</strong>
-    </div>
-  );
-}
+import { CARGOS, type Candidate, type Vote } from '@/lib/types';
+import { ufInfo } from '@/lib/ufs';
+import Candidatos from './Candidatos';
+import Config from './Config';
+import Resultados from './Resultados';
+import Votos from './Votos';
+import { FORM_VAZIO, type Aba, type CargoResumo, type CidadeResumo, type EstadoResumo, type Form, type Resumo } from './tipos';
 
 export default function Dashboard({ onSair }: { onSair: () => void }) {
   const [aba, setAba] = useState<Aba>('resultados');
@@ -68,11 +32,14 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
         return;
       }
       if (!res.ok) throw new Error('falha');
-      const data = (await res.json()) as { candidates: Candidate[]; votes: Vote[]; armazenamento: string };
+      const data = (await res.json()) as {
+        candidates: Candidate[];
+        votes: Vote[];
+        armazenamento: string;
+      };
       setCandidates(data.candidates);
       setVotes(data.votes);
       setArmazenamento(data.armazenamento);
-      setErro('');
     } catch {
       setErro('Não foi possível atualizar os dados. Verifique sua conexão.');
     }
@@ -146,7 +113,7 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
     await carregar();
   }
 
-  const resumo = useMemo(() => {
+  const resumo = useMemo<Resumo>(() => {
     const total = votes.length;
     const validos = votes.filter((v) => v.tipo === 'valido').length;
     const brancos = votes.filter((v) => v.tipo === 'branco').length;
@@ -156,7 +123,7 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
     return { total, validos, brancos, nulos, eleitores, estados };
   }, [votes]);
 
-  const porCargo = useMemo(
+  const porCargo = useMemo<CargoResumo[]>(
     () =>
       CARGOS.map((cargo) => {
         const doCargo = votes.filter((v) => v.cargo === cargo);
@@ -187,11 +154,8 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
     [votes, candidates],
   );
 
-  const porEstado = useMemo(() => {
-    const mapa = new Map<
-      string,
-      { uf: string; nome: string; total: number; validos: number; brancos: number; nulos: number }
-    >();
+  const porEstado = useMemo<EstadoResumo[]>(() => {
+    const mapa = new Map<string, EstadoResumo>();
     for (const v of votes) {
       const atual =
         mapa.get(v.uf) ??
@@ -205,8 +169,8 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
     return [...mapa.values()].sort((a, b) => b.total - a.total);
   }, [votes]);
 
-  const porCidade = useMemo(() => {
-    const mapa = new Map<string, { uf: string; cidade: string; total: number }>();
+  const porCidade = useMemo<CidadeResumo[]>(() => {
+    const mapa = new Map<string, CidadeResumo>();
     for (const v of votes) {
       const key = `${v.uf}|${v.cidade}`;
       const atual = mapa.get(key) ?? { uf: v.uf, cidade: v.cidade, total: 0 };
@@ -316,3 +280,37 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
           </button>
         </div>
       )}
+
+      {aba === 'resultados' && (
+        <Resultados resumo={resumo} porCargo={porCargo} porEstado={porEstado} porCidade={porCidade} />
+      )}
+
+      {aba === 'candidatos' && (
+        <Candidatos
+          candidates={candidates}
+          form={form}
+          setForm={setForm}
+          salvar={salvarCandidato}
+          remover={remover}
+          salvando={salvando}
+        />
+      )}
+
+      {aba === 'votos' && (
+        <Votos
+          votosFiltrados={votosFiltrados}
+          total={votes.length}
+          filtroUf={filtroUf}
+          setFiltroUf={setFiltroUf}
+          filtroCargo={filtroCargo}
+          setFiltroCargo={setFiltroCargo}
+          busca={busca}
+          setBusca={setBusca}
+          exportarCsv={exportarCsv}
+        />
+      )}
+
+      {aba === 'config' && <Config armazenamento={armazenamento} zerarVotos={zerarVotos} />}
+    </main>
+  );
+}
