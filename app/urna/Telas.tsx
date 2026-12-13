@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { CARGOS, cargoViceLabel, type Candidate, type Cargo } from '@/lib/types';
+import { CARGOS, cargoViceLabel, type Candidate, type Cargo, type NewVoteInput } from '@/lib/types';
 import { UFS, ufInfo } from '@/lib/ufs';
 import { NOME_ELEICAO } from '@/lib/marca';
 
@@ -31,7 +31,7 @@ export function TelaInicio(props: {
         </p>
       ) : (
         <p className="note" style={{ textAlign: 'center', fontWeight: 700 }}>
-          Votação aberta. Cada voto vale 1.000 pontos e você pode votar quantas vezes quiser.
+          Votação aberta. Cada voto vale um valor perto de mil pontos e você pode votar quantas vezes quiser.
         </p>
       )}
       <label className="field"><span>Estado (UF)</span>
@@ -62,32 +62,39 @@ export function TelaVoto(props: {
     <div className={`vote ${props.flash ? `vote-flash vote-${props.flash}` : ''}`}>
       <div className="vote-head"><span>SEU VOTO PARA</span><strong>{props.cargoAtual.toUpperCase()}</strong></div>
       <div className="vote-mid">
-        <div className="digits" aria-label="Números digitados">
-          {Array.from({ length: props.totalDigitos }).map((_, i) => (
-            <span key={i} className={`digit ${props.branco ? 'digit-blank' : ''}`}>{props.branco ? '' : props.digitos[i] ?? ''}</span>
-          ))}
-        </div>
-        <div className="cand">
-          {props.branco ? (
-            <div className="cand-blank"><span>VOTO EM BRANCO</span></div>
-          ) : props.candidato ? (
-            <>
-              <div className="cand-photo">
-                {props.candidato.foto ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={props.candidato.foto} alt={`Foto de ${props.candidato.nome}`} />
-                ) : (<span>{iniciais(props.candidato.nome)}</span>)}
-              </div>
-              <div className="cand-info">
+        <div>
+          <div className="digits" aria-label="Números digitados">
+            {Array.from({ length: props.totalDigitos }).map((_, i) => (
+              <span key={i} className={`digit ${props.branco ? 'digit-blank' : ''} ${!props.branco && !props.flash && props.digitos.length === i ? 'digit-cursor' : ''}`}>{props.branco ? '' : props.digitos[i] ?? ''}</span>
+            ))}
+          </div>
+          <div className="cand-info">
+            {props.branco ? (
+              <div className="cand-blank"><span>VOTO EM BRANCO</span></div>
+            ) : props.candidato ? (
+              <>
                 <p className="cand-name">{props.candidato.nome}</p>
-                <p className="cand-party">{props.candidato.partido}</p>
-                {props.candidato.vice && (<p className="cand-vice">{cargoViceLabel(props.cargoAtual)}: {props.candidato.vice}</p>)}
-              </div>
-            </>
-          ) : props.completo ? (
-            <div className="cand-error"><span>NÚMERO ERRADO</span><small>Confirme para votar nulo</small></div>
+                <p className="cand-row"><span>Partido</span><b>{props.candidato.partido}</b></p>
+                <p className="cand-row"><span>Número</span><b>{props.candidato.numero}</b></p>
+                {props.candidato.vice && (<p className="cand-row"><span>{cargoViceLabel(props.cargoAtual)}</span><b>{props.candidato.vice}</b></p>)}
+              </>
+            ) : props.completo ? (
+              <div className="cand-error"><span>NÚMERO ERRADO</span><small>Voto nulo. Aperte CORRIGE ou CONFIRMA.</small></div>
+            ) : (
+              <div className="cand-waiting"><span>Digite o número do candidato</span></div>
+            )}
+          </div>
+        </div>
+        <div className="cand-photo">
+          {props.branco ? (
+            <span aria-hidden="true">&nbsp;</span>
+          ) : props.candidato?.foto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={props.candidato.foto} alt={`Foto de ${props.candidato.nome}`} />
+          ) : props.candidato ? (
+            <span>{iniciais(props.candidato.nome)}</span>
           ) : (
-            <div className="cand-waiting"><span>Digite o número do candidato</span></div>
+            <span className="cand-photo-empty">foto</span>
           )}
         </div>
       </div>
@@ -95,7 +102,7 @@ export function TelaVoto(props: {
         {props.flash === 'ok' && <span className="flash-msg">VOTO CONFIRMADO</span>}
         {props.flash === 'branco' && <span className="flash-msg">VOTO EM BRANCO CONFIRMADO</span>}
         {props.flash === 'nulo' && <span className="flash-msg">VOTO NULO CONFIRMADO</span>}
-        {!props.flash && (<span className="hint">Aperte <b>CONFIRMA</b> para confirmar este voto</span>)}
+        {!props.flash && (<span className="hint">Aperte <span className="key-chip chip-confirma">CONFIRMA</span> para confirmar · <span className="key-chip chip-branco">BRANCO</span> para voto em branco · <span className="key-chip chip-corrige">CORRIGE</span> para corrigir</span>)}
       </div>
     </div>
   );
