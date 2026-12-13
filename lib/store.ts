@@ -30,7 +30,7 @@ async function dataFile(): Promise<string> {
   return path.join(await dataDir(), 'db.json');
 }
 
-type FileDB = { candidates: Candidate[]; votes: Vote[]; eleicao?: unknown };
+type FileDB = { candidates: Candidate[]; votes: Vote[]; eleicao?: unknown; eleitores?: string[] };
 
 let schemaReady: Promise<void> | null = null;
 let writeLock: Promise<unknown> = Promise.resolve();
@@ -60,9 +60,9 @@ const SEED: Array<Omit<Candidate, 'id' | 'createdAt'>> = [
   { numero: '1234', nome: 'Diego Matos', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Deputado Federal', vice: null, foto: null },
   { numero: '4567', nome: 'Priscila Andrade', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Deputado Federal', vice: null, foto: null },
   { numero: '1313', nome: 'Rogério Pinho', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Deputado Federal', vice: null, foto: null },
-  { numero: '12012', nome: 'Fernanda Lima', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Deputado Estadual', vice: null, foto: null },
-  { numero: '45045', nome: 'Bruno Carvalho', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Deputado Estadual', vice: null, foto: null },
-  { numero: '13013', nome: 'Juliana Freitas', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Deputado Estadual', vice: null, foto: null },
+  { numero: '1201', nome: 'Fernanda Lima', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Deputado Estadual', vice: null, foto: null },
+  { numero: '4504', nome: 'Bruno Carvalho', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Deputado Estadual', vice: null, foto: null },
+  { numero: '1301', nome: 'Juliana Freitas', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Deputado Estadual', vice: null, foto: null },
 ];
 
 async function seedCandidates(): Promise<Candidate[]> {
@@ -117,6 +117,10 @@ async function ensureSchema(): Promise<void> {
           ip_hash TEXT NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
+        await sql`CREATE TABLE IF NOT EXISTS eleitores (
+          aparelho_hash TEXT PRIMARY KEY,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`;
         const rows = (await sql`SELECT COUNT(*)::int AS total FROM candidates`) as Array<{ total: number }>;
         if (!rows[0]?.total) await seedCandidates();
       } else {
@@ -140,9 +144,10 @@ async function readFileDb(): Promise<FileDB> {
       candidates: Array.isArray(parsed.candidates) ? parsed.candidates : [],
       votes: Array.isArray(parsed.votes) ? parsed.votes : [],
       eleicao: parsed.eleicao,
+      eleitores: Array.isArray(parsed.eleitores) ? parsed.eleitores : [],
     };
   } catch {
-    return { candidates: [], votes: [] };
+    return { candidates: [], votes: [], eleitores: [] };
   }
 }
 
@@ -170,183 +175,7 @@ function rowToCandidate(row: Record<string, unknown>): Candidate {
     partido: String(row.partido),
     cargo: String(row.cargo) as Cargo,
     vice: row.vice ? String(row.vice) : null,
-    foto: row.foto ? String(row.foto) : null,
+    foto: row.foto ? String(row.foto) : null;
     createdAt: new Date(row.created_at as string).toISOString(),
   };
-}
-
-export async function listCandidates(): Promise<Candidate[]> {
-  await ensureSchema();
-  if (usePostgres && sql) {
-    const rows = (await sql`SELECT * FROM candidates ORDER BY cargo ASC, numero ASC`) as Array<Record<string, unknown>>;
-    const list = rows.map(rowToCandidate);
-    const order = CARGOS as readonly string[];
-    return list.sort((a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero));
-  }
-  const db = await readFileDb();
-  const order = CARGOS as readonly string[];
-  return [...db.candidates].sort((a, b) => order.indexOf(a.cargo) - order.indexOf(b.cargo) || a.numero.localeCompare(b.numero));
-}
-
-export type CandidateInput = {
-  numero: string;
-  nome: string;
-  partido: string;
-  cargo: Cargo;
-  vice?: string | null;
-  foto?: string | null;
-};
-
-export async function createCandidate(input: CandidateInput): Promise<Candidate> {
-  await ensureSchema();
-  const candidate: Candidate = {
-    id: newId(),
-    numero: input.numero,
-    nome: input.nome,
-    partido: input.partido,
-    cargo: input.cargo,
-    vice: input.vice || null,
-    foto: input.foto || null,
-    createdAt: now(),
-  };
-  if (usePostgres && sql) {
-    await sql`
-      INSERT INTO candidates (id, numero, nome, partido, cargo, vice, foto, created_at)
-      VALUES (${candidate.id}, ${candidate.numero}, ${candidate.nome}, ${candidate.partido}, ${candidate.cargo}, ${candidate.vice}, ${candidate.foto}, ${candidate.createdAt})
-    `;
-  } else {
-    const db = await readFileDb();
-    db.candidates.push(candidate);
-    await writeFileDb(db);
-  }
-  return candidate;
-}
-
-export async function updateCandidate(id: string, input: Partial<CandidateInput>): Promise<Candidate | null> {
-  await ensureSchema();
-  if (usePostgres && sql) {
-    const rows = (await sql`SELECT * FROM candidates WHERE id = ${id}`) as Array<Record<string, unknown>>;
-    if (!rows[0]) return null;
-    const current = rowToCandidate(rows[0]);
-    const next: Candidate = {
-      ...current,
-      numero: input.numero ?? current.numero,
-      nome: input.nome ?? current.nome,
-      partido: input.partido ?? current.partido,
-      cargo: input.cargo ?? current.cargo,
-      vice: input.vice !== undefined ? input.vice || null : current.vice,
-      foto: input.foto !== undefined ? input.foto || null : current.foto,
-    };
-    await sql`
-      UPDATE candidates SET numero = ${next.numero}, nome = ${next.nome}, partido = ${next.partido},
-        cargo = ${next.cargo}, vice = ${next.vice}, foto = ${next.foto}
-      WHERE id = ${id}
-    `;
-    return next;
-  }
-  const db = await readFileDb();
-  const index = db.candidates.findIndex((c) => c.id === id);
-  if (index < 0) return null;
-  db.candidates[index] = { ...db.candidates[index], ...input, vice: input.vice ?? db.candidates[index].vice };
-  await writeFileDb(db);
-  return db.candidates[index];
-}
-
-export async function deleteCandidate(id: string): Promise<boolean> {
-  await ensureSchema();
-  if (usePostgres && sql) {
-    const rows = (await sql`DELETE FROM candidates WHERE id = ${id} RETURNING id`) as Array<{ id: string }>;
-    return rows.length > 0;
-  }
-  const db = await readFileDb();
-  const before = db.candidates.length;
-  db.candidates = db.candidates.filter((c) => c.id !== id);
-  await writeFileDb(db);
-  return db.candidates.length < before;
-}
-
-/* ------------------------------------------------------------------ */
-/* Votes                                                               */
-/* ------------------------------------------------------------------ */
-
-function rowToVote(row: Record<string, unknown>): Vote {
-  return {
-    id: String(row.id),
-    cargo: String(row.cargo) as Cargo,
-    tipo: String(row.tipo) as TipoVoto,
-    numero: row.numero ? String(row.numero) : null,
-    candidateNome: row.candidate_nome ? String(row.candidate_nome) : null,
-    partido: row.partido ? String(row.partido) : null,
-    uf: String(row.uf),
-    cidade: String(row.cidade),
-    ipHash: String(row.ip_hash ?? ''),
-    createdAt: new Date(row.created_at as string).toISOString(),
-  };
-}
-
-export async function castVotes(
-  inputs: NewVoteInput[],
-  ctx: { uf: string; cidade: string; ipHash: string },
-): Promise<void> {
-  await ensureSchema();
-  const list = await listCandidates();
-  const records: Vote[] = inputs.map((input) => {
-    const match =
-      input.tipo === 'valido' && input.numero
-        ? list.find((c) => c.cargo === input.cargo && c.numero === input.numero)
-        : undefined;
-    const tipo: TipoVoto = input.tipo === 'valido' && match ? 'valido' : input.tipo === 'branco' ? 'branco' : 'nulo';
-    return {
-      id: newId(),
-      cargo: input.cargo,
-      tipo,
-      numero: input.numero,
-      candidateNome: tipo === 'valido' && match ? match.nome : null,
-      partido: tipo === 'valido' && match ? match.partido : null,
-      uf: ctx.uf,
-      cidade: ctx.cidade,
-      ipHash: ctx.ipHash,
-      createdAt: now(),
-    };
-  });
-
-  if (usePostgres && sql) {
-    for (const v of records) {
-      await sql`
-        INSERT INTO votes (id, cargo, tipo, numero, candidate_nome, partido, uf, cidade, ip_hash, created_at)
-        VALUES (${v.id}, ${v.cargo}, ${v.tipo}, ${v.numero}, ${v.candidateNome}, ${v.partido}, ${v.uf}, ${v.cidade}, ${v.ipHash}, ${v.createdAt})
-      `;
-    }
-  } else {
-    const db = await readFileDb();
-    db.votes.push(...records);
-    await writeFileDb(db);
-  }
-}
-
-export async function listVotes(limit = 5000): Promise<Vote[]> {
-  await ensureSchema();
-  if (usePostgres && sql) {
-    const rows = (await sql`SELECT * FROM votes ORDER BY created_at DESC LIMIT ${limit}`) as Array<Record<string, unknown>>;
-    return rows.map(rowToVote);
-  }
-  const db = await readFileDb();
-  return [...db.votes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
-}
-
-export async function resetVotes(): Promise<void> {
-  await ensureSchema();
-  if (usePostgres && sql) {
-    await sql`DELETE FROM votes`;
-  } else {
-    const db = await readFileDb();
-    db.votes = [];
-    await writeFileDb(db);
-  }
-}
-
-export const PONTOS_POR_VOTO = 1000;
-
-export function storageMode(): 'postgres' | 'arquivo' {
-  return usePostgres ? 'postgres' : 'arquivo';
 }
