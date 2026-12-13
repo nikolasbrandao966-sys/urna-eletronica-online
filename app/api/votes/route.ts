@@ -1,0 +1,64 @@
+import crypto from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { castVotes } from '@/lib/store';
+import { CARGOS, type Cargo, type NewVoteInput, type TipoVoto } from '@/lib/types';
+import { UF_CODES } from '@/lib/ufs';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const SECRET = process.env.AUTH_SECRET || 'urna-ip';
+
+function hashIp(value: string): string {
+  return crypto.createHash('sha256').update(`${SECRET}::${value}`).digest('hex').slice(0, 16);
+}
+
+type Body = {
+  uf?: string;
+  cidade?: string;
+  votos?: Array<{ cargo?: string; numero?: string | null; tipo?: string }>;
+};
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as Body;
+    const uf = String(body.uf ?? '').toUpperCase();
+    const cidade = String(body.cidade ?? '').trim();
+
+    if (!UF_CODES.includes(uf)) {
+      return NextResponse.json({ error: 'Selecione um estado válido.' }, { status: 400 });
+    }
+    if (cidade.length < 2 || cidade.length > 80) {
+      return NextResponse.json({ error: 'Informe a cidade onde você está votando.' }, { status: 400 });
+    }
+    if (!Array.isArray(body.votos) || body.votos.length === 0 || body.votos.length > 6) {
+      return NextResponse.json({ error: 'Voto inválido.' }, { status: 400 });
+    }
+
+    const votos: NewVoteInput[] = [];
+    for (const item of body.votos) {
+      const cargo = item.cargo as Cargo;
+      const tipo = item.tipo as TipoVoto;
+      if (!CARGOS.includes(cargo)) {
+        return NextResponse.json({ error: 'Cargo inválido.' }, { status: 400 });
+      }
+      if (tipo !== 'valido' && tipo !== 'branco' && tipo !== 'nulo') {
+        return NextResponse.json({ error: 'Tipo de voto inválido.' }, { status: 400 });
+      }
+      const numero = item.numero ? String(item.numero).replace(/\D/g, '').slice(0, 4) : null;
+      if (tipo === 'valido' && !numero) {
+        return NextResponse.json({ error: 'Número do candidato ausente.' }, { status: 400 });
+      }
+      votos.push({ cargo, numero, tipo });
+    }
+
+    const forwarded = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'local';
+    const ipHash = hashIp(forwarded.split(',')[0].trim());
+
+    await castVotes(votos, { uf, cidade, ipHash });
+    return NextResponse.json({ ok: true, registrados: votos.length });
+  } catch (error) {
+    console.error('POST /api/votes', error);
+    return NextResponse.json({ error: 'Não foi possível registrar o voto.' }, { status: 500 });
+  }
+}
