@@ -1,6 +1,7 @@
 'use client';
 
-import { pct, type CargoResumo, type CidadeResumo, type EstadoResumo, type Resumo } from './tipos';
+import { fmtPontos, pct, type CargoResumo, type CidadeResumo, type EstadoResumo, type Resumo } from './tipos';
+import Periodo from './Periodo';
 
 type Props = {
   resumo: Resumo;
@@ -21,11 +22,12 @@ function Kpi({ titulo, valor }: { titulo: string; valor: number | string }) {
 export default function Resultados({ resumo, porCargo, porEstado, porCidade }: Props) {
   return (
     <section className="stack">
+      <Periodo />
       <div className="kpis">
-        <Kpi titulo="Votos registrados" valor={resumo.total} />
-        <Kpi titulo="Votos válidos" valor={resumo.validos} />
-        <Kpi titulo="Brancos" valor={resumo.brancos} />
-        <Kpi titulo="Nulos" valor={resumo.nulos} />
+        <Kpi titulo="Pontos registrados" valor={fmtPontos(resumo.total)} />
+        <Kpi titulo="Votos válidos (pontos)" valor={fmtPontos(resumo.validos)} />
+        <Kpi titulo="Brancos (pontos)" valor={fmtPontos(resumo.brancos)} />
+        <Kpi titulo="Nulos (pontos)" valor={fmtPontos(resumo.nulos)} />
         <Kpi titulo="Eleitores (aparelhos)" valor={resumo.eleitores} />
         <Kpi titulo="Estados atingidos" valor={`${resumo.estados} / 27`} />
       </div>
@@ -41,7 +43,7 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
           <article className="card" key={item.cargo}>
             <header className="card-head">
               <h2>{item.cargo}</h2>
-              <span>{item.total} votos</span>
+              <span>{fmtPontos(item.total)} pontos</span>
             </header>
             {item.ranking.length === 0 && <p className="muted">Sem candidatos neste cargo.</p>}
             <div className="ranking">
@@ -52,13 +54,11 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
                     <div className="rank-top">
                       <span className="rank-name">{cand.nome}</span>
                       <span className="rank-num">
-                        {cand.total} · {pct(cand.total, item.validos)}
+                        {fmtPontos(cand.total)} · {pct(cand.total, item.validos)}
                       </span>
                     </div>
                     <div className="bar">
-                      <span
-                        style={{ width: `${item.validos ? (cand.total / item.validos) * 100 : 0}%` }}
-                      />
+                      <span style={{ width: `${item.validos ? (cand.total / item.validos) * 100 : 0}%` }} />
                     </div>
                     <span className="rank-party">{cand.partido}</span>
                   </div>
@@ -66,9 +66,9 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
               ))}
             </div>
             <footer className="card-foot">
-              <span>Brancos: {item.brancos}</span>
-              <span>Nulos: {item.nulos}</span>
-              <span>Válidos: {item.validos}</span>
+              <span>Brancos: {fmtPontos(item.brancos)}</span>
+              <span>Nulos: {fmtPontos(item.nulos)}</span>
+              <span>Válidos: {fmtPontos(item.validos)}</span>
             </footer>
           </article>
         ))}
@@ -98,24 +98,12 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
                 <tbody>
                   {porEstado.map((estado) => (
                     <tr key={estado.uf}>
-                      <td>
-                        <span
-                          className="uf-chip"
-                          style={{
-                            opacity: Math.min(
-                              1,
-                              0.35 + (estado.total / (porEstado[0]?.total || 1)) * 0.65,
-                            ),
-                          }}
-                        >
-                          {estado.uf}
-                        </span>
-                      </td>
+                      <td>{estado.uf}</td>
                       <td>{estado.nome}</td>
-                      <td className="num">{estado.total}</td>
+                      <td className="num">{fmtPontos(estado.total)}</td>
                       <td className="num">{pct(estado.total, resumo.total)}</td>
-                      <td className="num">{estado.brancos}</td>
-                      <td className="num">{estado.nulos}</td>
+                      <td className="num">{fmtPontos(estado.brancos)}</td>
+                      <td className="num">{fmtPontos(estado.nulos)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -141,12 +129,10 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
                       <span className="rank-name">
                         {cidade.cidade} — {cidade.uf}
                       </span>
-                      <span className="rank-num">{cidade.total}</span>
+                      <span className="rank-num">{fmtPontos(cidade.total)}</span>
                     </div>
                     <div className="bar">
-                      <span
-                        style={{ width: `${(cidade.total / (porCidade[0]?.total || 1)) * 100}%` }}
-                      />
+                      <span style={{ width: `${(cidade.total / (porCidade[0]?.total || 1)) * 100}%` }} />
                     </div>
                   </div>
                 </div>
