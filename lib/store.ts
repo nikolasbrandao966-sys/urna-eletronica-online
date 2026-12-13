@@ -48,21 +48,21 @@ function now() {
 /* ------------------------------------------------------------------ */
 
 const SEED: Array<Omit<Candidate, 'id' | 'createdAt'>> = [
-  { numero: '12', nome: 'Marina Alencar', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Presidente', vice: 'João Bittencourt', foto: null },
-  { numero: '45', nome: 'Rafael Duarte', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Presidente', vice: 'Helena Prado', foto: null },
-  { numero: '13', nome: 'Clara Monteiro', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Presidente', vice: 'Otávio Lins', foto: null },
-  { numero: '12', nome: 'Beatriz Fontes', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Governador', vice: 'Luís Camargo', foto: null },
-  { numero: '45', nome: 'Eduardo Salles', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Governador', vice: 'Renata Braga', foto: null },
-  { numero: '13', nome: 'Sônia Vasconcelos', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Governador', vice: 'Caio Rezende', foto: null },
-  { numero: '121', nome: 'Paulo Tavares', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Senador', vice: 'Marta Neves', foto: null },
-  { numero: '456', nome: 'Luciana Rocha', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Senador', vice: 'Fábio Antunes', foto: null },
-  { numero: '131', nome: 'André Basto', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Senador', vice: 'Tereza Melo', foto: null },
-  { numero: '1234', nome: 'Diego Matos', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Deputado Federal', vice: null, foto: null },
-  { numero: '4567', nome: 'Priscila Andrade', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Deputado Federal', vice: null, foto: null },
-  { numero: '1313', nome: 'Rogério Pinho', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Deputado Federal', vice: null, foto: null },
-  { numero: '1201', nome: 'Fernanda Lima', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Deputado Estadual', vice: null, foto: null },
-  { numero: '4504', nome: 'Bruno Carvalho', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Deputado Estadual', vice: null, foto: null },
-  { numero: '1301', nome: 'Juliana Freitas', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Deputado Estadual', vice: null, foto: null },
+  { numero: '12', nome: 'Marina Alencar', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Presidente', uf: null, vice: 'João Bittencourt', foto: null },
+  { numero: '45', nome: 'Rafael Duarte', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Presidente', uf: null, vice: 'Helena Prado', foto: null },
+  { numero: '13', nome: 'Clara Monteiro', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Presidente', uf: null, vice: 'Otávio Lins', foto: null },
+  { numero: '12', nome: 'Beatriz Fontes', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Governador', uf: 'SP', vice: 'Luís Camargo', foto: null },
+  { numero: '45', nome: 'Eduardo Salles', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Governador', uf: 'SP', vice: 'Renata Braga', foto: null },
+  { numero: '13', nome: 'Sônia Vasconcelos', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Governador', uf: 'BA', vice: 'Caio Rezende', foto: null },
+  { numero: '121', nome: 'Paulo Tavares', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Senador', uf: 'SP', vice: 'Marta Neves', foto: null },
+  { numero: '456', nome: 'Luciana Rocha', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Senador', uf: 'BA', vice: 'Fábio Antunes', foto: null },
+  { numero: '131', nome: 'André Basto', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Senador', uf: 'RJ', vice: 'Tereza Melo', foto: null },
+  { numero: '1234', nome: 'Diego Matos', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Deputado Federal', uf: null, vice: null, foto: null },
+  { numero: '4567', nome: 'Priscila Andrade', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Deputado Federal', uf: null, vice: null, foto: null },
+  { numero: '1313', nome: 'Rogério Pinho', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Deputado Federal', uf: null, vice: null, foto: null },
+  { numero: '1201', nome: 'Fernanda Lima', partido: 'Partido da Renovação Nacional (PRN)', cargo: 'Deputado Estadual', uf: 'SP', vice: null, foto: null },
+  { numero: '4504', nome: 'Bruno Carvalho', partido: 'Movimento Democrata Brasileiro (MDB)', cargo: 'Deputado Estadual', uf: 'BA', vice: null, foto: null },
+  { numero: '1301', nome: 'Juliana Freitas', partido: 'Frente Popular Brasileira (FPB)', cargo: 'Deputado Estadual', uf: 'RJ', vice: null, foto: null },
 ];
 
 async function seedCandidates(): Promise<Candidate[]> {
@@ -74,8 +74,8 @@ async function seedCandidates(): Promise<Candidate[]> {
   if (usePostgres && sql) {
     for (const c of created) {
       await sql`
-        INSERT INTO candidates (id, numero, nome, partido, cargo, vice, foto, created_at)
-        VALUES (${c.id}, ${c.numero}, ${c.nome}, ${c.partido}, ${c.cargo}, ${c.vice}, ${c.foto}, ${c.createdAt})
+        INSERT INTO candidates (id, numero, nome, partido, cargo, uf, vice, foto, created_at)
+        VALUES (${c.id}, ${c.numero}, ${c.nome}, ${c.partido}, ${c.cargo}, ${c.uf}, ${c.vice}, ${c.foto}, ${c.createdAt})
         ON CONFLICT (id) DO NOTHING
       `;
     }
@@ -101,10 +101,12 @@ async function ensureSchema(): Promise<void> {
           nome TEXT NOT NULL,
           partido TEXT NOT NULL,
           cargo TEXT NOT NULL,
+          uf TEXT,
           vice TEXT,
           foto TEXT,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
+        await sql`ALTER TABLE candidates ADD COLUMN IF NOT EXISTS uf TEXT`;
         await sql`CREATE TABLE IF NOT EXISTS votes (
           id TEXT PRIMARY KEY,
           cargo TEXT NOT NULL,
@@ -174,6 +176,7 @@ function rowToCandidate(row: Record<string, unknown>): Candidate {
     nome: String(row.nome),
     partido: String(row.partido),
     cargo: String(row.cargo) as Cargo,
+    uf: row.uf ? String(row.uf) : null,
     vice: row.vice ? String(row.vice) : null,
     foto: row.foto ? String(row.foto) : null,
     createdAt: new Date(row.created_at as string).toISOString(),
@@ -198,6 +201,7 @@ export type CandidateInput = {
   nome: string;
   partido: string;
   cargo: Cargo;
+  uf?: string | null;
   vice?: string | null;
   foto?: string | null;
 };
@@ -210,14 +214,15 @@ export async function createCandidate(input: CandidateInput): Promise<Candidate>
     nome: input.nome,
     partido: input.partido,
     cargo: input.cargo,
+    uf: input.uf ? String(input.uf).toUpperCase() : null,
     vice: input.vice || null,
     foto: input.foto || null,
     createdAt: now(),
   };
   if (usePostgres && sql) {
     await sql`
-      INSERT INTO candidates (id, numero, nome, partido, cargo, vice, foto, created_at)
-      VALUES (${candidate.id}, ${candidate.numero}, ${candidate.nome}, ${candidate.partido}, ${candidate.cargo}, ${candidate.vice}, ${candidate.foto}, ${candidate.createdAt})
+      INSERT INTO candidates (id, numero, nome, partido, cargo, uf, vice, foto, created_at)
+      VALUES (${candidate.id}, ${candidate.numero}, ${candidate.nome}, ${candidate.partido}, ${candidate.cargo}, ${candidate.uf}, ${candidate.vice}, ${candidate.foto}, ${candidate.createdAt})
     `;
   } else {
     const db = await readFileDb();
@@ -239,12 +244,13 @@ export async function updateCandidate(id: string, input: Partial<CandidateInput>
       nome: input.nome ?? current.nome,
       partido: input.partido ?? current.partido,
       cargo: input.cargo ?? current.cargo,
+      uf: input.uf !== undefined ? (input.uf ? String(input.uf).toUpperCase() : null) : current.uf,
       vice: input.vice !== undefined ? input.vice || null : current.vice,
       foto: input.foto !== undefined ? input.foto || null : current.foto,
     };
     await sql`
       UPDATE candidates SET numero = ${next.numero}, nome = ${next.nome}, partido = ${next.partido},
-        cargo = ${next.cargo}, vice = ${next.vice}, foto = ${next.foto}
+        cargo = ${next.cargo}, uf = ${next.uf}, vice = ${next.vice}, foto = ${next.foto}
       WHERE id = ${id}
     `;
     return next;
@@ -252,7 +258,13 @@ export async function updateCandidate(id: string, input: Partial<CandidateInput>
   const db = await readFileDb();
   const index = db.candidates.findIndex((c) => c.id === id);
   if (index < 0) return null;
-  db.candidates[index] = { ...db.candidates[index], ...input, vice: input.vice ?? db.candidates[index].vice };
+  db.candidates[index] = {
+    ...db.candidates[index],
+    ...input,
+    uf: input.uf !== undefined ? (input.uf ? String(input.uf).toUpperCase() : null) : db.candidates[index].uf ?? null,
+    vice: input.vice ?? db.candidates[index].vice,
+    foto: input.foto ?? db.candidates[index].foto,
+  };
   await writeFileDb(db);
   return db.candidates[index];
 }
@@ -309,7 +321,7 @@ export async function castVotes(
   const records: Vote[] = inputs.map((input) => {
     const match =
       input.tipo === 'valido' && input.numero
-        ? list.find((c) => c.cargo === input.cargo && c.numero === input.numero)
+        ? list.find((c) => c.cargo === input.cargo && c.numero === input.numero && (!c.uf || c.uf === ctx.uf))
         : undefined;
     const tipo: TipoVoto = input.tipo === 'valido' && match ? 'valido' : input.tipo === 'branco' ? 'branco' : 'nulo';
     return {
