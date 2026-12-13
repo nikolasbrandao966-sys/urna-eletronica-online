@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CARGOS, type Candidate, type NewVoteInput } from '@/lib/types';
 import { NOME_ELEICAO } from '@/lib/marca';
-import { initMute, playConfirm, playError, playFim, playKey, setMuted } from '@/lib/sound';
+import { initMute, playConfirm, playError, playFim, playKey, playKeyBaixa, setMuted } from '@/lib/sound';
 import { DIGITS, TelaFim, TelaInicio, TelaVoto, BarraLateral } from './urna/Telas';
 import { Teclado } from './urna/Teclado';
 import type { Fase, Flash } from './urna/tipos';
@@ -74,11 +74,11 @@ export default function HomePage() {
   }
   function corrigir() {
     if (travado || fase !== 'votando') return;
-    playKey(); setDigitos(''); setBranco(false);
+    playKeyBaixa(); setDigitos(''); setBranco(false);
   }
   function votarBranco() {
     if (travado || fase !== 'votando' || digitos.length > 0) return;
-    playKey(); setBranco(true);
+    playKeyBaixa(); setBranco(true);
   }
   async function finalizar(todas: NewVoteInput[]) {
     playFim(); setFase('fim'); setEnviando(true);
@@ -120,25 +120,37 @@ export default function HomePage() {
     <main className="page">
       <section className="urna-wrap">
         <div className="urna">
+          <span className="screw screw-tl" aria-hidden="true" />
+          <span className="screw screw-tr" aria-hidden="true" />
+          <span className="screw screw-bl" aria-hidden="true" />
+          <span className="screw screw-br" aria-hidden="true" />
           <header className="urna-top">
             <div className="brand">
-              <div className="seal"><span>TSE</span></div>
+              <div className="seal" aria-hidden="true" />
               <div className="brand-text">
                 <h1>{NOME_ELEICAO.toUpperCase()}</h1>
-                <p>Urna eletrônica · Simulador</p>
+                <p>Urna eletrônica · UE 2026</p>
               </div>
             </div>
-            <div className="urna-status"><span className={`led ${fase === 'votando' ? 'led-on' : ''}`} /><span>UE 2026</span></div>
+            <div className="urna-status">
+              <span className="status-item"><span className="led led-on" />REDE</span>
+              <span className="status-item"><span className="led led-amber" />BATERIA</span>
+              <span className="status-item">UE 2026</span>
+            </div>
           </header>
+          <div className="printer" aria-hidden="true" />
           <div className="urna-main">
+            <div className="screen-frame">
             <div className="screen" aria-live="polite">
               <div className="screen-bar"><span>URNA ELETRÔNICA</span><span className="screen-clock">{hora || '--:--:--'}</span></div>
               <div className="screen-body">
                 {fase === 'inicio' && (
-                  <TelaInicio uf={uf} cidade={cidade} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar} onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} abertaAgora={abertaAgora} />
+                  <TelaInicio uf={uf} cidade={cidade} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar}
+                    onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} abertaAgora={abertaAgora} />
                 )}
                 {fase === 'votando' && cargoAtual && (
-                  <TelaVoto cargoAtual={cargoAtual} digitos={digitos} branco={branco} candidato={candidato} completo={completo} totalDigitos={totalDigitos} flash={flash} />
+                  <TelaVoto cargoAtual={cargoAtual} digitos={digitos} branco={branco} candidato={candidato}
+                    completo={completo} totalDigitos={totalDigitos} flash={flash} />
                 )}
                 {fase === 'fim' && <TelaFim cidade={cidade} uf={uf} erro={erro} onReiniciar={reiniciar} />}
               </div>
@@ -147,7 +159,9 @@ export default function HomePage() {
                 <span className="screen-uf">{abertaAgora ? 'ABERTA' : 'FECHADA'} · {uf || '--'} {cidade ? `· ${cidade}` : ''}</span>
               </div>
             </div>
-            <Teclado travado={travado} votando={fase === 'votando'} onDigitar={digitar} onBranco={votarBranco} onCorrige={corrigir} onConfirma={confirmar} />
+            </div>
+            <Teclado travado={travado} votando={fase === 'votando'} onDigitar={digitar} onBranco={votarBranco}
+              onCorrige={corrigir} onConfirma={confirmar} />
           </div>
           <footer className="urna-foot">
             <span>{NOME_ELEICAO.toUpperCase()}</span>
