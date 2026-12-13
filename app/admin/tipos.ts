@@ -1,5 +1,22 @@
 import type { Cargo } from '@/lib/types';
 
+export const PONTOS_POR_VOTO = 1000;
+
+export type EleicaoView = {
+  aberta: boolean;
+  abreEm: string | null;
+  fechaEm: string | null;
+  abertaAgora: boolean;
+};
+
+export function pontos(quantidade: number): number {
+  return quantidade * PONTOS_POR_VOTO;
+}
+
+export function fmtPontos(quantidade: number): string {
+  return pontos(quantidade).toLocaleString('pt-BR');
+}
+
 export type Aba = 'resultados' | 'candidatos' | 'votos' | 'config';
 
 export type Form = {
@@ -29,6 +46,7 @@ export type Resumo = {
   nulos: number;
   eleitores: number;
   estados: number;
+  pontosTotal?: number;
 };
 
 export type CargoResumo = {
