@@ -49,11 +49,11 @@ export default function Resultados({ resumo, porCargo, porEstado, porCidade }: P
             {item.ranking.length === 0 && <p className="muted">Sem candidatos neste cargo.</p>}
             <div className="ranking">
               {item.ranking.map((cand, i) => (
-                <div className="rank-row" key={cand.nome}>
+                <div className="rank-row" key={`${cand.nome}-${cand.uf ?? ''}`}>
                   <span className="rank-pos">{i + 1}º</span>
                   <div className="rank-info">
                     <div className="rank-top">
-                      <span className="rank-name">{cand.nome}</span>
+                      <span className="rank-name">{cand.nome}{cand.uf ? ` — ${cand.uf}` : ''}</span>
                       <span className="rank-num">
                         {fmtPontos(cand.pontos)} · {pct(cand.total, item.ranking.reduce((s, r) => s + r.total, 0))}
                       </span>
