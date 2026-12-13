@@ -61,7 +61,7 @@ export default function Candidatos({ candidates, form, setForm, salvar, remover,
             <span>Número ({DIGITS_POR_CARGO[form.cargo]} dígitos)</span>
             <input
               value={form.numero}
-              onChange={(e) => setForm({ ...form, numero: e.target.value.replace(/\D/g, '') })}
+              onChange={(e) => setForm({ ...form, numero: e.target.value.replace(/\D/g, '') }
               inputMode="numeric"
               maxLength={DIGITS_POR_CARGO[form.cargo]}
               placeholder={'0'.repeat(DIGITS_POR_CARGO[form.cargo])}
@@ -84,6 +84,7 @@ export default function Candidatos({ candidates, form, setForm, salvar, remover,
               onChange={(e) => setForm({ ...form, partido: e.target.value })}
               maxLength={80}
               placeholder="Sigla ou nome do partido"
+              required
             />
           </label>
           <label className="field">
