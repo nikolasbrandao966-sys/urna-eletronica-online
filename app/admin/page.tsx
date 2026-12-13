@@ -8,14 +8,12 @@ type Estado = 'carregando' | 'login' | 'painel';
 
 export default function AdminPage() {
   const [estado, setEstado] = useState<Estado>('carregando');
-  const [senhaPadrao, setSenhaPadrao] = useState(false);
   const [erro, setErro] = useState('');
 
   useEffect(() => {
     fetch('/api/admin/session', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((data: { autenticado: boolean; senhaPadrao: boolean }) => {
-        setSenhaPadrao(Boolean(data.senhaPadrao));
+      .then((data: { autenticado: boolean }) => {
         setEstado(data.autenticado ? 'painel' : 'login');
       })
       .catch(() => {
@@ -33,13 +31,7 @@ export default function AdminPage() {
   }
 
   if (estado === 'login') {
-    return (
-      <LoginForm
-        senhaPadrao={senhaPadrao}
-        erroInicial={erro}
-        onEntrar={() => setEstado('painel')}
-      />
-    );
+    return <LoginForm erroInicial={erro} onEntrar={() => setEstado('painel')} />;
   }
 
   return <Dashboard onSair={() => setEstado('login')} />;

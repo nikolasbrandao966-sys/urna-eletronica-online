@@ -4,12 +4,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 type Props = {
-  senhaPadrao: boolean;
   erroInicial?: string;
   onEntrar: () => void;
 };
 
-export default function LoginForm({ senhaPadrao, erroInicial, onEntrar }: Props) {
+export default function LoginForm({ erroInicial, onEntrar }: Props) {
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState(erroInicial ?? '');
   const [entrando, setEntrando] = useState(false);
@@ -59,7 +58,6 @@ export default function LoginForm({ senhaPadrao, erroInicial, onEntrar }: Props)
         <button className="btn-primary" type="submit" disabled={entrando || senha.length === 0}>
           {entrando ? 'ENTRANDO…' : 'ENTRAR'}
         </button>
-        {senhaPadrao && <p className="note">Senha inicial: urna2026. Troque em Configuração.</p>}
         <Link className="login-link" href="/">
           ← Voltar para a urna
         </Link>

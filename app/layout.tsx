@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from 'next';
+import { NOME_ELEICAO } from '@/lib/marca';
 import './globals.css';
 import './admin.css';
 
 export const metadata: Metadata = {
-  title: 'Urna Eletrônica Online — Simulador de votação',
+  title: `${NOME_ELEICAO} — Urna Eletrônica Online`,
   description:
-    'Simulador de votação online inspirado na urna eletrônica brasileira. Vote, ouça o som de confirmação e veja os resultados no painel do administrador.',
+    'Votação online inspirada na urna eletrônica brasileira. Vote, ouça o som de confirmação e veja os resultados no painel do administrador.',
 };
 
 export const viewport: Viewport = {
