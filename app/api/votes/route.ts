@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { castVotes } from '@/lib/store';
 import { getEleicaoView } from '@/lib/eleicao';
-import { CARGOS, type Cargo, type NewVoteInput, type TipoVoto } from '@/lib/types';
+import { CARGOS, DIGITS_POR_CARGO, type Cargo, type NewVoteInput, type TipoVoto } from '@/lib/types';
 import { UF_CODES } from '@/lib/ufs';
 
 export const runtime = 'nodejs';
@@ -46,8 +46,8 @@ export async function POST(request: Request) {
       if (tipo !== 'valido' && tipo !== 'branco' && tipo !== 'nulo') {
         return NextResponse.json({ error: 'Tipo de voto inválido.' }, { status: 400 });
       }
-      const numero = item.numero ? String(item.numero).replace(/\D/g, '').slice(0, 4) : null;
-      if (tipo === 'valido' && !numero) {
+      const numero = item.numero ? String(item.numero).replace(/\D/g, '').slice(0, 5) : null;
+      if (tipo === 'valido' && (!numero || numero.length !== DIGITS_POR_CARGO[cargo])) {
         return NextResponse.json({ error: 'Número do candidato ausente.' }, { status: 400 });
       }
       votos.push({ cargo, numero, tipo });
