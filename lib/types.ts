@@ -8,13 +8,13 @@ export const CARGOS = [
 
 export type Cargo = (typeof CARGOS)[number];
 
-/** Quantos números cada cargo pede na urna, como na eleição real. */
+/** Quantos números cada cargo pede na urna. */
 export const DIGITS_POR_CARGO: Record<Cargo, number> = {
   Presidente: 2,
   Governador: 2,
   Senador: 3,
   'Deputado Federal': 4,
-  'Deputado Estadual': 5,
+  'Deputado Estadual': 4,
 };
 
 export type TipoVoto = 'valido' | 'branco' | 'nulo';
