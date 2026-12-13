@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { castVotes } from '@/lib/store';
+import { getEleicaoView } from '@/lib/eleicao';
 import { CARGOS, type Cargo, type NewVoteInput, type TipoVoto } from '@/lib/types';
 import { UF_CODES } from '@/lib/ufs';
 
@@ -50,6 +51,11 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Número do candidato ausente.' }, { status: 400 });
       }
       votos.push({ cargo, numero, tipo });
+    }
+
+    const eleicao = await getEleicaoView();
+    if (!eleicao.abertaAgora) {
+      return NextResponse.json({ error: 'A votação está fechada no momento.' }, { status: 403 });
     }
 
     const forwarded = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'local';
