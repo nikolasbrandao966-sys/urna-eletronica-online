@@ -35,10 +35,9 @@ a { color: inherit; }
 .screen-clock { font-variant-numeric: tabular-nums; }
 .screen-uf { text-transform: uppercase; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .screen-body { padding: 18px 20px 14px; flex: 1; display: flex; flex-direction: column; min-height: 0; }
-/* Caixa de dígitos: cabe 2, 3, 4 ou 5 números sem estourar a tela */
+/* Caixa de dígitos: cabe 2, 3 ou 4 números sem estourar a tela */
 .digits .digit { flex: 0 1 auto; min-width: 0; }
-.digits-5 .digit { width: 38px; height: 56px; font-size: 27px; }
-.digits-5 { gap: 5px; }
+.digits-4 .digit { width: 40px; height: 56px; font-size: 28px; }
 .digits-4 { gap: 6px; }
 .urna-main { align-items: stretch; }
 .urna-main .keypad { align-self: stretch; }
