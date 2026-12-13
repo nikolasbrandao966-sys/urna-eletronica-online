@@ -1,7 +1,17 @@
 import { NextResponse } from 'next/server';
 import { ADMIN_COOKIE, verifyToken } from '@/lib/auth';
 import { createCandidate, deleteCandidate, listCandidates, updateCandidate } from '@/lib/store';
-import { CARGOS, DIGITS_POR_CARGO, type Cargo } from '@/lib/types';
+import { CARGOS, DIGITS_POR_CARGO, cargoDeEstado, type Cargo } from '@/lib/types';
+import { UF_CODES } from '@/lib/ufs';
+
+function normalizarUf(cargo: Cargo, value: unknown): string | null | 'erro' {
+  const uf = String(value ?? '').trim().toUpperCase();
+  if (cargoDeEstado(cargo)) {
+    if (!UF_CODES.includes(uf)) return 'erro';
+    return uf;
+  }
+  return null;
+}
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -50,10 +60,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'A foto deve ser uma URL http(s).' }, { status: 400 });
     }
 
+    const uf = normalizarUf(cargo, body.uf);
+    if (uf === 'erro') {
+      return NextResponse.json({ error: 'Escolha o estado deste candidato. Governador, Senador e Deputado Estadual precisam de um estado.' }, { status: 400 });
+    }
     const numero = normalizeNumero(cargo, body.numero);
     const existing = await listCandidates();
-    if (existing.some((c) => c.cargo === cargo && c.numero === numero)) {
-      return NextResponse.json({ error: `O número ${numero} já está em uso em ${cargo}.` }, { status: 409 });
+    if (existing.some((c) => c.cargo === cargo && c.numero === numero && (c.uf ?? null) === uf)) {
+      return NextResponse.json({ error: `O número ${numero} já está em uso em ${cargo}${uf ? ` (${uf})` : ''}.` }, { status: 409 });
     }
 
     const candidate = await createCandidate({
@@ -61,6 +75,7 @@ export async function POST(request: Request) {
       nome,
       partido,
       cargo,
+      uf,
       vice: vice || null,
       foto: foto || null,
     });
@@ -82,8 +97,16 @@ export async function PATCH(request: Request) {
     if (cargo && !CARGOS.includes(cargo)) {
       return NextResponse.json({ error: 'Cargo inválido.' }, { status: 400 });
     }
+    const atual = (await listCandidates()).find((c) => c.id === id);
+    if (!atual) return NextResponse.json({ error: 'Candidato não encontrado.' }, { status: 404 });
+    const cargoFinal = cargo ?? atual.cargo;
+    const ufFinal = normalizarUf(cargoFinal, body.uf !== undefined ? body.uf : atual.uf);
+    if (ufFinal === 'erro') {
+      return NextResponse.json({ error: 'Escolha o estado deste candidato. Governador, Senador e Deputado Estadual precisam de um estado.' }, { status: 400 });
+    }
     const updated = await updateCandidate(id, {
       ...(cargo ? { cargo } : {}),
+      uf: ufFinal,
       ...(body.nome !== undefined ? { nome: String(body.nome).trim() } : {}),
       ...(body.partido !== undefined ? { partido: String(body.partido).trim() } : {}),
       ...(body.numero !== undefined && cargo ? { numero: normalizeNumero(cargo, body.numero) } : {}),
