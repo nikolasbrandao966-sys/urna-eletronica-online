@@ -4,15 +4,11 @@ type Ctx = AudioContext | null;
 let ctx: Ctx = null;
 let muted = false;
 
-export function isMuted() {
-  return muted;
-}
+export function isMuted() { return muted; }
 
 export function setMuted(value: boolean) {
   muted = value;
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem('urna:mudo', value ? '1' : '0');
-  }
+  if (typeof window !== 'undefined') window.localStorage.setItem('urna:mudo', value ? '1' : '0');
 }
 
 export function initMute() {
@@ -24,9 +20,7 @@ export function initMute() {
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!ctx) {
-    const Impl =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Impl = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Impl) return null;
     ctx = new Impl();
   }
@@ -49,30 +43,36 @@ function tone(freq: number, start: number, dur: number, gain: number, type: Osci
   osc.stop(ac.currentTime + start + dur + 0.02);
 }
 
-/** Tecla numerica: clique curto e seco. */
+/** Tecla numerica: bip curto e seco, igual ao clique da urna. */
 export function playKey() {
   if (muted) return;
-  tone(1180, 0, 0.045, 0.05, 'square');
+  tone(1568, 0, 0.05, 0.05, 'square');
+}
+
+/** BRANCO / CORRIGE: bip um pouco mais grave. */
+export function playKeyBaixa() {
+  if (muted) return;
+  tone(1046, 0, 0.06, 0.05, 'square');
 }
 
 /** CONFIRMA: o "plim" grave de duas notas da urna. */
 export function playConfirm() {
   if (muted) return;
-  tone(880, 0, 0.09, 0.12, 'triangle');
-  tone(660, 0.075, 0.16, 0.12, 'triangle');
-  tone(1320, 0.075, 0.05, 0.03, 'square');
+  tone(784, 0, 0.1, 0.13, 'triangle');
+  tone(523, 0.08, 0.18, 0.13, 'triangle');
+  tone(1568, 0.08, 0.05, 0.035, 'square');
 }
 
-/** Erro / tecla invalida. */
+/** Erro / tecla invalida: buzz curto. */
 export function playError() {
   if (muted) return;
-  tone(240, 0, 0.16, 0.08, 'sawtooth');
+  tone(196, 0, 0.18, 0.09, 'sawtooth');
 }
 
-/** Fim da votacao: sequencia ascendente. */
+/** Fim da votacao: tres notas ascendentes, igual ao FIM da urna. */
 export function playFim() {
   if (muted) return;
-  tone(660, 0, 0.12, 0.1, 'triangle');
-  tone(880, 0.12, 0.12, 0.1, 'triangle');
-  tone(1180, 0.24, 0.34, 0.1, 'triangle');
+  tone(523, 0, 0.13, 0.11, 'triangle');
+  tone(659, 0.14, 0.13, 0.11, 'triangle');
+  tone(784, 0.28, 0.38, 0.11, 'triangle');
 }
