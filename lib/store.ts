@@ -121,8 +121,10 @@ async function ensureSchema(): Promise<void> {
         )`;
         await sql`CREATE TABLE IF NOT EXISTS eleitores (
           aparelho_hash TEXT PRIMARY KEY,
+          quantidade INT NOT NULL DEFAULT 1,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
+        await sql`ALTER TABLE eleitores ADD COLUMN IF NOT EXISTS quantidade INT NOT NULL DEFAULT 1`;
         const rows = (await sql`SELECT COUNT(*)::int AS total FROM candidates`) as Array<{ total: number }>;
         if (!rows[0]?.total) await seedCandidates();
       } else {
@@ -301,15 +303,15 @@ function rowToVote(row: Record<string, unknown>): Vote {
   };
 }
 
-export async function votoJaExiste(aparelhoHash: string): Promise<boolean> {
-  if (!aparelhoHash) return false;
+export async function votoJaExiste(aparelhoHash: string): Promise<number> {
+  if (!aparelhoHash) return 0;
   await ensureSchema();
   if (usePostgres && sql) {
-    const rows = (await sql`SELECT aparelho_hash FROM eleitores WHERE aparelho_hash = ${aparelhoHash}`) as Array<{ aparelho_hash: string }>;
-    return rows.length > 0;
+    const rows = (await sql`SELECT quantidade FROM eleitores WHERE aparelho_hash = ${aparelhoHash}`) as Array<{ quantidade: number }>;
+    return rows[0]?.quantidade ?? 0;
   }
   const db = await readFileDb();
-  return (db.eleitores ?? []).includes(aparelhoHash);
+  return (db.eleitores ?? []).filter((h) => h === aparelhoHash).length;
 }
 
 export async function castVotes(
@@ -345,14 +347,14 @@ export async function castVotes(
         VALUES (${v.id}, ${v.cargo}, ${v.tipo}, ${v.numero}, ${v.candidateNome}, ${v.partido}, ${v.uf}, ${v.cidade}, ${v.ipHash}, ${v.createdAt})
       `;
       if (v.id === records[records.length - 1].id && ctx.aparelhoHash) {
-        await sql`INSERT INTO eleitores (aparelho_hash) VALUES (${ctx.aparelhoHash}) ON CONFLICT (aparelho_hash) DO NOTHING`;
+        await sql`INSERT INTO eleitores (aparelho_hash, quantidade) VALUES (${ctx.aparelhoHash}, 1) ON CONFLICT (aparelho_hash) DO UPDATE SET quantidade = eleitores.quantidade + 1`;
       }
     }
   } else {
     const db = await readFileDb();
     db.votes.push(...records);
     db.eleitores = db.eleitores ?? [];
-    if (ctx.aparelhoHash && !db.eleitores.includes(ctx.aparelhoHash)) db.eleitores.push(ctx.aparelhoHash);
+    if (ctx.aparelhoHash) db.eleitores.push(ctx.aparelhoHash);
     await writeFileDb(db);
   }
 }

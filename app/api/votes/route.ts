@@ -63,8 +63,8 @@ export async function POST(request: Request) {
     const aparelhoHash = aparelhoRaw
       ? crypto.createHash('sha256').update(`${SECRET}::aparelho::${aparelhoRaw}`).digest('hex').slice(0, 32)
       : '';
-    if (aparelhoHash && (await votoJaExiste(aparelhoHash))) {
-      return NextResponse.json({ error: 'Este aparelho já votou. Cada aparelho pode votar uma vez.' }, { status: 403 });
+    if (aparelhoHash && (await votoJaExiste(aparelhoHash)) >= 2) {
+      return NextResponse.json({ error: 'Este aparelho já usou os 2 votos permitidos.' }, { status: 403 });
     }
 
     const forwarded = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'local';

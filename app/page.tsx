@@ -25,7 +25,8 @@ export default function HomePage() {
   const [mudo, setMudoState] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [eleicao, setEleicao] = useState<EleicaoPublica | null>(null);
-  const [jaVotou, setJaVotou] = useState(false);
+  const [votosUsados, setVotosUsados] = useState(0);
+  const jaVotou = votosUsados >= 2;
   const [agora, setAgora] = useState(Date.now());
 
   useEffect(() => {
@@ -38,7 +39,9 @@ export default function HomePage() {
     const savedCidade = window.localStorage.getItem('urna:cidade');
     if (savedUf) setUf(savedUf);
     if (savedCidade) setCidade(savedCidade);
-    if (window.localStorage.getItem('urna:votou') === '1') setJaVotou(true);
+    const v = window.localStorage.getItem('urna:votos');
+    if (v) setVotosUsados(parseInt(v, 10) || 0);
+    else if (window.localStorage.getItem('urna:votou') === '1') setVotosUsados(1);
     fetch('/api/candidates')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('falha'))))
       .then((data: { candidates: Candidate[]; eleicao?: EleicaoPublica }) => { setCandidates(data.candidates ?? []); if (data.eleicao) setEleicao(data.eleicao); })
@@ -104,8 +107,10 @@ export default function HomePage() {
       window.localStorage.setItem('urna:aparelho', aparelho);
       const res = await fetch('/api/votes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uf, cidade, aparelho, votos: todas }) });
       if (res.ok) {
-        window.localStorage.setItem('urna:votou', '1');
-        setJaVotou(true);
+        const novo = votosUsados + 1;
+        setVotosUsados(novo);
+        window.localStorage.setItem('urna:votos', String(novo));
+        if (novo >= 2) window.localStorage.setItem('urna:votou', '1');
       } else {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         setErro(data.error || 'O voto não pôde ser registrado.');
@@ -168,7 +173,7 @@ export default function HomePage() {
               <div className="screen-bar"><span>URNA ELETRÔNICA</span><span className="screen-clock">{hora || '--:--:--'}</span></div>
               <div className="screen-body">
                 {fase === 'inicio' && (
-                  <TelaInicio uf={uf} cidade={cidade} jaVotou={jaVotou} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar}
+                  <TelaInicio uf={uf} cidade={cidade} votosUsados={votosUsados} onUf={setUf} onCidade={setCidade} podeIniciar={podeIniciar}
                     onIniciar={iniciar} carregando={carregando} cargosAtivos={cargosAtivos} abertaAgora={abertaAgora}
                     semGovernadorDoEstado={semGovernadorDoEstado} />
                 )}
@@ -176,7 +181,7 @@ export default function HomePage() {
                   <TelaVoto cargoAtual={cargoAtual} digitos={digitos} branco={branco} candidato={candidato}
                     completo={completo} totalDigitos={totalDigitos} flash={flash} uf={uf} />
                 )}
-                {fase === 'fim' && <TelaFim cidade={cidade} uf={uf} erro={erro} jaVotou={jaVotou} onReiniciar={reiniciar} />}
+                {fase === 'fim' && <TelaFim cidade={cidade} uf={uf} erro={erro} votosUsados={votosUsados} onReiniciar={reiniciar} />}
               </div>
               <div className="screen-bar screen-bar-bottom">
                 <span>{fase === 'votando' ? `VOTO ${indice + 1} DE ${cargosAtivos.length}` : fase === 'fim' ? 'VOTAÇÃO ENCERRADA' : 'MESA RECEPTORA'}</span>
