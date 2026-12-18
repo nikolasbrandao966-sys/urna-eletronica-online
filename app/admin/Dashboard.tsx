@@ -152,7 +152,7 @@ export default function Dashboard({ onSair }: { onSair: () => void }) {
       )}
 
       {aba === 'resultados' && (
-        <Resultados resumo={resumo} porCargo={porCargo} porEstado={porEstado} porCidade={porCidade} />
+        <Resultados resumo={resumo} porCargo={porCargo} porEstado={porEstado} porCidade={porCidade} candidates={candidates} />
       )}
       {aba === 'candidatos' && (
         <Candidatos candidates={candidates} form={form} setForm={setForm} salvar={salvarCandidato} remover={remover} salvando={salvando} />
