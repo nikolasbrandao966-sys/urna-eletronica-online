@@ -2,7 +2,8 @@
 
 import { CARGOS, type Vote } from '@/lib/types';
 import { UFS } from '@/lib/ufs';
-import { dataHora } from './tipos';
+import { dataHora, pontosDoVoto } from './tipos';
+import { fmtPontos } from './tipos';
 
 type Props = {
   votosFiltrados: Vote[];
@@ -27,13 +28,18 @@ export default function Votos({
   setBusca,
   exportarCsv,
 }: Props) {
+  const pontosFiltrados = votosFiltrados.reduce((s, v) => s + pontosDoVoto(v.createdAt), 0);
+  const validos = votosFiltrados.filter((v) => v.tipo === 'valido').length;
+  const brancos = votosFiltrados.filter((v) => v.tipo === 'branco').length;
+  const nulos = votosFiltrados.filter((v) => v.tipo === 'nulo').length;
+
   return (
     <section className="stack">
       <div className="filters">
         <label className="field field-inline">
           <span>Estado</span>
           <select value={filtroUf} onChange={(e) => setFiltroUf(e.target.value)}>
-            <option value="">Todas</option>
+            <option value="">Todas as UF</option>
             {UFS.map((u) => (
               <option key={u.uf} value={u.uf}>
                 {u.uf} — {u.nome}
@@ -44,7 +50,7 @@ export default function Votos({
         <label className="field field-inline">
           <span>Cargo</span>
           <select value={filtroCargo} onChange={(e) => setFiltroCargo(e.target.value)}>
-            <option value="">Todos</option>
+            <option value="">Todos os cargos</option>
             {CARGOS.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -57,7 +63,7 @@ export default function Votos({
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Candidato, cidade, número…"
+            placeholder="Candidato, cidade, número, UF…"
           />
         </label>
         <button className="btn-ghost" onClick={exportarCsv} disabled={votosFiltrados.length === 0}>
@@ -69,11 +75,21 @@ export default function Votos({
         <header className="card-head">
           <h2>Votos individuais</h2>
           <span>
-            {votosFiltrados.length} de {total}
+            {votosFiltrados.length} de {total} votos · {fmtPontos(pontosFiltrados)} pontos
           </span>
         </header>
+
+        {votosFiltrados.length > 0 && (
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 12, fontSize: 12.5, color: '#52604e' }}>
+            <span><b style={{ color: '#14532d' }}>Válidos:</b> {validos}</span>
+            <span><b>Brancos:</b> {brancos}</span>
+            <span><b style={{ color: '#8c1d14' }}>Nulos:</b> {nulos}</span>
+            <span><b>Estados:</b> {new Set(votosFiltrados.map((v) => v.uf)).size}</span>
+          </div>
+        )}
+
         {votosFiltrados.length === 0 ? (
-          <p className="muted">Nenhum voto encontrado.</p>
+          <p className="muted">Nenhum voto encontrado com estes filtros.</p>
         ) : (
           <div className="table-scroll">
             <table className="table">
@@ -111,7 +127,7 @@ export default function Votos({
           </div>
         )}
         {votosFiltrados.length > 400 && (
-          <p className="muted">
+          <p className="muted" style={{ marginTop: 10 }}>
             Mostrando os 400 votos mais recentes. Use o CSV para a lista completa.
           </p>
         )}
