@@ -24,7 +24,7 @@ export function TelaInicio(props: {
   return (
     <div className="welcome">
       <h2>Identificação do eleitor</h2>
-      <p className="welcome-sub">Escolha o estado e a cidade onde você vai votar.</p>
+      <p className="welcome-sub">Escolha o estado e a cidade da sua seção eleitoral para começar.</p>
       {!props.abertaAgora ? (
         <p className="note note-error" style={{ textAlign: 'center', fontWeight: 700 }}>
           VOTAÇÃO FECHADA — aguarde o administrador abrir a urna.
