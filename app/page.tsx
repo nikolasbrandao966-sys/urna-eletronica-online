@@ -7,7 +7,7 @@ import { DIGITS, TelaFim, TelaInicio, TelaVoto, BarraLateral } from './urna/Tela
 import { Teclado } from './urna/Teclado';
 import type { Fase, Flash } from './urna/tipos';
 
-type EleicaoPublica = { aberta: boolean; abreEm: string | null; fechaEm: string | null; abertaAgora: boolean };
+type EleicaoPublica = { aberta: boolean; abreEm: string | null; fechaEm: string | null; abertaAgora: boolean; turno?: number };
 
 export default function HomePage() {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -44,7 +44,20 @@ export default function HomePage() {
     else if (window.localStorage.getItem('urna:votou') === '1') setVotosUsados(1);
     fetch('/api/candidates')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('falha'))))
-      .then((data: { candidates: Candidate[]; eleicao?: EleicaoPublica }) => { setCandidates(data.candidates ?? []); if (data.eleicao) setEleicao(data.eleicao); })
+      .then((data: { candidates: Candidate[]; eleicao?: EleicaoPublica }) => {
+        setCandidates(data.candidates ?? []);
+        if (data.eleicao) {
+          setEleicao(data.eleicao);
+          const serverTurno = data.eleicao.turno ?? 1;
+          const prevTurno = window.localStorage.getItem('urna:turno');
+          if (prevTurno !== null && prevTurno !== String(serverTurno)) {
+            setVotosUsados(0);
+            window.localStorage.setItem('urna:votos', '0');
+            window.localStorage.removeItem('urna:votou');
+          }
+          window.localStorage.setItem('urna:turno', String(serverTurno));
+        }
+      })
       .catch(() => setErro('Não foi possível carregar os candidatos.'))
       .finally(() => setCarregando(false));
     return () => { window.clearInterval(timer); window.clearInterval(relogio); };

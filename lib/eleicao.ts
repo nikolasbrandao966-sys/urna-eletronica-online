@@ -7,11 +7,12 @@ export type EleicaoConfig = {
   aberta: boolean;
   abreEm: string | null;
   fechaEm: string | null;
+  turno: number;
 };
 
 export type EleicaoView = EleicaoConfig & { abertaAgora: boolean };
 
-const PADRAO: EleicaoConfig = { aberta: false, abreEm: null, fechaEm: null };
+const PADRAO: EleicaoConfig = { aberta: false, abreEm: null, fechaEm: null, turno: 1 };
 const CHAVE = 'eleicao';
 
 const DATABASE_URL = process.env.DATABASE_URL?.trim();
@@ -29,10 +30,12 @@ export function computeAbertaAgora(cfg: EleicaoConfig, agora = Date.now()): bool
 function normaliza(valor: unknown): EleicaoConfig {
   if (!valor || typeof valor !== 'object') return { ...PADRAO };
   const v = valor as Partial<EleicaoConfig>;
+  const turno = Number.isInteger(v.turno) && (v.turno as number) > 0 ? (v.turno as number) : 1;
   return {
     aberta: Boolean(v.aberta),
     abreEm: typeof v.abreEm === 'string' && v.abreEm ? v.abreEm : null,
     fechaEm: typeof v.fechaEm === 'string' && v.fechaEm ? v.fechaEm : null,
+    turno,
   };
 }
 
@@ -52,6 +55,7 @@ async function ensureTabela(): Promise<void> {
   await tabelaReady;
 }
 
+/* Fallback em arquivo (desenvolvimento sem DATABASE_URL), igual ao store. */
 async function dataFile(): Promise<string> {
   const preferred = process.env.URNA_DATA_DIR || path.join(process.cwd(), '.data');
   try {
@@ -91,7 +95,9 @@ async function escreverArquivo(cfg: EleicaoConfig): Promise<void> {
 export async function getEleicaoConfig(): Promise<EleicaoConfig> {
   if (sql) {
     await ensureTabela();
-    const rows = (await sql`SELECT valor FROM configuracoes WHERE chave = ${CHAVE}`) as Array<{ valor: string }>;
+    const rows = (await sql`SELECT valor FROM configuracoes WHERE chave = ${CHAVE}`) as Array<{
+      valor: string;
+    }>;
     if (!rows[0]) return { ...PADRAO };
     try {
       return normaliza(JSON.parse(rows[0].valor));

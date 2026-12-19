@@ -8,6 +8,7 @@ export type EleicaoView = {
   abreEm: string | null;
   fechaEm: string | null;
   abertaAgora: boolean;
+  turno: number;
 };
 
 /**

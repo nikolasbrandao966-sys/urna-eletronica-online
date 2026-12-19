@@ -382,6 +382,17 @@ export async function resetVotes(): Promise<void> {
   }
 }
 
+export async function resetEleitores(): Promise<void> {
+  await ensureSchema();
+  if (usePostgres && sql) {
+    await sql`DELETE FROM eleitores`;
+  } else {
+    const db = await readFileDb();
+    db.eleitores = [];
+    await writeFileDb(db);
+  }
+}
+
 export const PONTOS_POR_VOTO = 1000;
 
 export function storageMode(): 'postgres' | 'arquivo' {

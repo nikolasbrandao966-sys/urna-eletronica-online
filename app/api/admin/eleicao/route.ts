@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ADMIN_COOKIE, verifyToken } from '@/lib/auth';
 import { getEleicaoView, setEleicaoConfig } from '@/lib/eleicao';
+import { resetEleitores } from '@/lib/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,7 @@ export async function POST(request: Request) {
       aberta?: unknown;
       abreEm?: unknown;
       fechaEm?: unknown;
+      novoTurno?: unknown;
     };
     if (typeof body.aberta !== 'boolean') {
       return NextResponse.json({ error: 'Informe se a urna está aberta ou fechada.' }, { status: 400 });
@@ -55,7 +57,11 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    const eleicao = await setEleicaoConfig({ aberta: body.aberta, abreEm, fechaEm });
+    const atual = await getEleicaoView();
+    const novoTurno = body.novoTurno === true;
+    if (novoTurno) await resetEleitores();
+    const turno = novoTurno ? atual.turno + 1 : atual.turno;
+    const eleicao = await setEleicaoConfig({ aberta: body.aberta, abreEm, fechaEm, turno });
     return NextResponse.json({ ok: true, eleicao });
   } catch (error) {
     console.error('POST /api/admin/eleicao', error);
